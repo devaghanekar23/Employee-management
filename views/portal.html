@@ -676,6 +676,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
         <a class="dropdown-item" href="/engage?tab=chat">💬 Team Chat</a>
         <a class="dropdown-item" href="/engage?tab=meetings">📅 Meeting Scheduler</a>
         <a class="dropdown-item" href="/operations">✅ Tasks, Expenses &amp; Assets</a>
+        <a class="dropdown-item" href="/hr-suite?tab=letters">📜 Digital Letters &amp; E-Sign</a>
         <a class="dropdown-item" href="/hr-suite?tab=holidays">📅 Holidays, Policies &amp; Helpdesk</a>
         <button class="dropdown-item" onclick="openChangePwdModal()">🔑 Change Password</button>
         <div id="adminSwitchWrap" style="display:none">
@@ -713,6 +714,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
   <a class="nav-tab" href="/operations" style="text-decoration:none">
     <span class="tab-icon">✅</span>
     <span>Tasks &amp; Claims</span>
+  </a>
+  <a class="nav-tab" href="/hr-suite?tab=letters" style="text-decoration:none">
+    <span class="tab-icon">📜</span>
+    <span>Letters &amp; E-Sign</span>
   </a>
   <a class="nav-tab" href="/hr-suite?tab=holidays" style="text-decoration:none">
     <span class="tab-icon">🎫</span>
@@ -2150,6 +2155,7 @@ function logout() {
 // Initialize
 loadSummary();
 </script>
+<script src="/js/ai-widget.js"></script>
 </body>
 </html>
 

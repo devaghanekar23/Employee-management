@@ -118,6 +118,7 @@ tr:last-child td{border-bottom:none}
 
     <div class="tabs">
       <button class="tab admin-only active" data-tab="recruitment" onclick="switchTab('recruitment')">💼 Recruitment (ATS)</button>
+      <button class="tab" data-tab="letters" onclick="switchTab('letters')">📜 Digital Letters &amp; E-Sign</button>
       <button class="tab" data-tab="checklists" onclick="switchTab('checklists')">📋 Onboarding / Offboarding</button>
       <button class="tab" data-tab="holidays" onclick="switchTab('holidays')">📅 Holidays &amp; Policies</button>
       <button class="tab" data-tab="tickets" onclick="switchTab('tickets')">🎫 HR Helpdesk</button>
@@ -194,6 +195,15 @@ tr:last-child td{border-bottom:none}
         <input id="auditSearch" placeholder="Search actor, action, details..." oninput="loadAuditLogs()" style="padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" />
       </div>
       <div class="table-wrap" id="auditTable">Loading...</div>
+    </section>
+
+    <!-- 12. DIGITAL OFFER, INCREMENT & EXPERIENCE LETTERS (WITH E-SIGN) -->
+    <section class="panel" id="pane-letters" style="display:none">
+      <div class="panel-head">
+        <h2>Digital Letters &amp; E-Signature Vault</h2>
+        <button class="btn primary sm admin-only" onclick="openIssueLetterModal()">+ Issue Digital Letter</button>
+      </div>
+      <div class="table-wrap" id="lettersTable">Loading...</div>
     </section>
   </main>
 </div>
@@ -314,9 +324,80 @@ tr:last-child td{border-bottom:none}
   </div>
 </div>
 
+<!-- Letter Issue Modal (Admin/HR) -->
+<div class="modal-overlay" id="letterCreateModal">
+  <div class="modal" style="max-width:600px;max-height:92vh;overflow-y:auto">
+    <div class="m-head"><h3>📜 Issue Digital HR Letter</h3><button class="btn sm" onclick="closeModal('letterCreateModal')">×</button></div>
+    <form onsubmit="submitIssueLetter(event)">
+      <div class="grid-2">
+        <div class="fg"><label>Employee *</label><select id="lt_emp" class="emp-select" required onchange="loadLetterTemplate()"></select></div>
+        <div class="fg"><label>Letter Type *</label>
+          <select id="lt_type" onchange="loadLetterTemplate()">
+            <option>Offer Letter</option>
+            <option>Increment Letter</option>
+            <option>Experience Letter</option>
+            <option>Relieving Letter</option>
+            <option>Bonafide Letter</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="fg"><label>Reference No.</label><input id="lt_ref" placeholder="Auto-generated" /></div>
+        <div class="fg"><label>Effective Date</label><input type="date" id="lt_eff" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="fg"><label>Revised Monthly Salary (Optional ₹)</label><input type="number" id="lt_sal" placeholder="For Offer/Increment" /></div>
+        <div class="fg"><label>Designation (Optional)</label><input id="lt_desig" placeholder="For Offer/Promotion" /></div>
+      </div>
+      <div class="fg" style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="lt_apply_inc" style="width:16px;height:16px" />
+        <label for="lt_apply_inc" style="margin:0;font-size:12.5px">Auto-update employee's active salary/designation upon issue</label>
+      </div>
+      <div class="fg"><label>Letter Content *</label><textarea id="lt_body" rows="6" required placeholder="Select employee above to auto-fill template..."></textarea></div>
+      <div class="fg">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <label style="margin:0">Authorized HR/Admin E-Signature (Draw below)</label>
+          <button type="button" class="btn sm" onclick="clearSigCanvas('hrSigCanvas')">Clear</button>
+        </div>
+        <canvas id="hrSigCanvas" width="520" height="105" style="width:100%;height:105px;border:1px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair"></canvas>
+      </div>
+      <button class="btn primary" style="width:100%" type="submit">Issue &amp; Notify Employee</button>
+    </form>
+  </div>
+</div>
+
+<!-- View / Print A4 Letter Modal -->
+<div class="modal-overlay" id="letterViewModal">
+  <div class="modal" style="max-width:720px;max-height:92vh;overflow-y:auto">
+    <div class="m-head">
+      <h3 id="lvTitle">Letter Preview</h3>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm primary" onclick="printCurrentLetter()">🖨️ Print / Save PDF</button>
+        <button class="btn sm" onclick="closeModal('letterViewModal')">×</button>
+      </div>
+    </div>
+    <div id="letterPaper" style="background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;padding:28px;font-family:Georgia,serif;line-height:1.6"></div>
+  </div>
+</div>
+
+<!-- Employee E-Sign Modal -->
+<div class="modal-overlay" id="letterSignModal">
+  <div class="modal" style="max-width:500px">
+    <div class="m-head"><h3>✍️ E-Sign Acceptance</h3><button class="btn sm" onclick="closeModal('letterSignModal')">×</button></div>
+    <input type="hidden" id="es_letter_id" />
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Draw your digital signature below to accept &amp; verify this official letter.</p>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+      <button type="button" class="btn sm" onclick="clearSigCanvas('empSigCanvas')">Clear Signature</button>
+    </div>
+    <canvas id="empSigCanvas" width="440" height="130" style="width:100%;height:130px;border:1.5px dashed var(--primary);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair;margin-bottom:14px"></canvas>
+    <button class="btn primary" style="width:100%" onclick="submitEmployeeSign()">Confirm &amp; Digitally Sign</button>
+  </div>
+</div>
+
 <div class="toast" id="toastBox"></div>
 
 <script src="/js/common.js"></script>
+<script src="/js/ai-widget.js"></script>
 <script>
 let currentUser = {};
 let isPriv = false;
@@ -341,10 +422,11 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 function switchTab(tab) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-  ['recruitment', 'checklists', 'holidays', 'tickets', 'audit'].forEach(t => {
+  ['recruitment', 'letters', 'checklists', 'holidays', 'tickets', 'audit'].forEach(t => {
     document.getElementById('pane-' + t).style.display = t === tab ? 'block' : 'none';
   });
   if (tab === 'recruitment') loadRecruitment();
+  if (tab === 'letters') loadLetters();
   if (tab === 'checklists') loadChecklists();
   if (tab === 'holidays') loadHolidaysAndPolicies();
   if (tab === 'tickets') loadTickets();
@@ -375,8 +457,8 @@ async function init() {
   } catch (err) { toast(err.message); }
 
   const p = new URLSearchParams(location.search).get('tab');
-  const defTab = isPriv ? 'recruitment' : 'holidays';
-  const target = (['recruitment', 'checklists', 'holidays', 'tickets', 'audit'].includes(p))
+  const defTab = isPriv ? 'recruitment' : 'letters';
+  const target = (['recruitment', 'letters', 'checklists', 'holidays', 'tickets', 'audit'].includes(p))
     ? ((p === 'recruitment' && !isPriv) || (p === 'audit' && !isAdminOnly) ? defTab : p)
     : defTab;
   switchTab(target);
@@ -609,6 +691,192 @@ async function loadAuditLogs() {
         <td>${esc(l.details || '—')}</td>
       </tr>`).join('') + '</tbody></table>';
   } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+
+/* 12. DIGITAL HR LETTERS & CANVAS E-SIGN */
+let cachedLetters = [];
+const sigHasInk = {};
+
+function setupSigCanvas(canvasId) {
+  const c = document.getElementById(canvasId);
+  if (!c || c.dataset.bound) return;
+  c.dataset.bound = '1';
+  const ctx = c.getContext('2d');
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  let drawing = false;
+  const getPos = (e) => {
+    const r = c.getBoundingClientRect();
+    const scaleX = c.width / r.width;
+    const scaleY = c.height / r.height;
+    return { x: (e.clientX - r.left) * scaleX, y: (e.clientY - r.top) * scaleY };
+  };
+  c.addEventListener('pointerdown', (e) => {
+    drawing = true; sigHasInk[canvasId] = true;
+    const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+    c.setPointerCapture?.(e.pointerId);
+  });
+  c.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke();
+  });
+  c.addEventListener('pointerup', () => { drawing = false; });
+  c.addEventListener('pointercancel', () => { drawing = false; });
+}
+
+function clearSigCanvas(canvasId) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  sigHasInk[canvasId] = false;
+}
+
+async function loadLetters() {
+  const wrap = document.getElementById('lettersTable');
+  try {
+    const { letters } = await api('/api/letters');
+    cachedLetters = letters || [];
+    if (!cachedLetters.length) {
+      wrap.innerHTML = '<div class="empty">No digital letters issued yet.</div>';
+      return;
+    }
+    wrap.innerHTML = `<table><thead><tr><th>Ref No.</th><th>Letter</th><th>Employee</th><th>Status</th><th>Issued</th><th>Action</th></tr></thead><tbody>` +
+      cachedLetters.map(l => `<tr>
+        <td><code>${esc(l.reference_no)}</code></td>
+        <td><strong>${esc(l.title)}</strong><br/><small style="color:var(--muted)">${esc(l.letter_type)}</small></td>
+        <td><strong>${esc(l.employee_name)}</strong><br/><small style="color:var(--muted)">${esc(l.emp_code)} · ${esc(l.department)}</small></td>
+        <td><span class="badge ${l.status === 'Signed' ? 'b-ok' : 'b-warn'}">${l.status === 'Signed' ? '✓ Signed' : 'Pending Sign'}</span></td>
+        <td style="font-size:12px">${String(l.created_at || '').slice(0, 10)}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn sm" onclick="viewLetter(${l.id})">👁️ View / PDF</button>
+          ${l.status !== 'Signed' ? `<button class="btn sm primary" onclick="openSignLetter(${l.id})">✍️ E-Sign</button>` : ''}
+          ${isPriv ? `<button class="btn sm bad" onclick="deleteLetter(${l.id})">×</button>` : ''}
+        </td>
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) {
+    wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+  }
+}
+
+function openIssueLetterModal() {
+  document.getElementById('lt_eff').value = new Date().toISOString().slice(0, 10);
+  openModal('letterCreateModal');
+  setupSigCanvas('hrSigCanvas');
+  clearSigCanvas('hrSigCanvas');
+}
+
+async function loadLetterTemplate() {
+  const empId = document.getElementById('lt_emp').value;
+  const type = document.getElementById('lt_type').value;
+  if (!empId) return;
+  try {
+    const data = await api(`/api/letters/template/${empId}?type=${encodeURIComponent(type)}`);
+    document.getElementById('lt_ref').value = data.reference_no || '';
+    document.getElementById('lt_body').value = data.body_text || '';
+    document.getElementById('lt_sal').value = data.employee?.salary || '';
+    document.getElementById('lt_desig').value = data.employee?.designation || '';
+  } catch (err) { toast(err.message); }
+}
+
+async function submitIssueLetter(e) {
+  e.preventDefault();
+  const hrSig = sigHasInk['hrSigCanvas'] ? document.getElementById('hrSigCanvas').toDataURL('image/png') : null;
+  const type = document.getElementById('lt_type').value;
+  try {
+    const r = await api('/api/letters', {
+      method: 'POST',
+      body: JSON.stringify({
+        employee_id: document.getElementById('lt_emp').value,
+        letter_type: type,
+        reference_no: document.getElementById('lt_ref').value,
+        effective_date: document.getElementById('lt_eff').value || null,
+        new_salary: document.getElementById('lt_sal').value || null,
+        new_designation: document.getElementById('lt_desig').value,
+        body_text: document.getElementById('lt_body').value,
+        apply_increment: document.getElementById('lt_apply_inc').checked,
+        hr_signature_data: hrSig
+      })
+    });
+    toast(r.message);
+    closeModal('letterCreateModal');
+    loadLetters();
+  } catch (err) { toast(err.message); }
+}
+
+function viewLetter(id) {
+  const l = cachedLetters.find(x => x.id === id);
+  if (!l) return;
+  document.getElementById('lvTitle').textContent = `${l.letter_type} (${l.reference_no})`;
+  const logoHtml = l.company_logo
+    ? `<img src="${esc(l.company_logo)}" alt="Logo" style="height:48px;width:auto;object-fit:contain" />`
+    : `<div style="width:44px;height:44px;border-radius:10px;background:#2563eb;color:#fff;font-weight:800;display:grid;place-items:center;font-family:sans-serif">${esc((l.company_name || 'C').charAt(0).toUpperCase())}</div>`;
+
+  document.getElementById('letterPaper').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e293b;padding-bottom:14px;margin-bottom:20px;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        ${logoHtml}
+        <div>
+          <div style="font-size:18px;font-weight:800;font-family:sans-serif;color:#0f172a">${esc(l.company_name)}</div>
+          <div style="font-size:12px;color:#64748b;font-family:sans-serif">Workspace ID: ${esc(l.company_code)}</div>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:12px;font-family:sans-serif;color:#475569">
+        <div><strong>Ref:</strong> ${esc(l.reference_no)}</div>
+        <div><strong>Date:</strong> ${String(l.created_at || '').slice(0, 10)}</div>
+      </div>
+    </div>
+    <h2 style="text-align:center;font-size:18px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:18px;font-family:sans-serif;color:#1e3a8a">${esc(l.letter_type)}</h2>
+    <div style="white-space:pre-line;font-size:14px;color:#1e293b;margin-bottom:28px">${esc(l.body_text)}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid #e2e8f0;padding-top:18px;font-family:sans-serif">
+      <div>
+        <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase">Authorized Signatory</div>
+        ${l.hr_signature_data ? `<img src="${l.hr_signature_data}" style="height:56px;margin:6px 0;display:block" />` : '<div style="height:40px"></div>'}
+        <div style="font-size:13px;font-weight:700">${esc(l.hr_signer_name || 'HR Manager')}</div>
+        <div style="font-size:11.5px;color:#64748b">${esc(l.company_name)}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase">Employee Acceptance</div>
+        ${l.emp_signature_data ? `<img src="${l.emp_signature_data}" style="height:56px;margin:6px 0 6px auto;display:block" /><div style="font-size:11px;color:#16a34a;font-weight:700">Digitally Signed · ${String(l.emp_signed_at || '').slice(0, 10)}</div>` : '<div style="height:46px;font-size:12px;color:#d97706;padding-top:14px">Awaiting Employee E-Signature</div>'}
+        <div style="font-size:13px;font-weight:700">${esc(l.employee_name)} (${esc(l.emp_code)})</div>
+      </div>
+    </div>
+  `;
+  openModal('letterViewModal');
+}
+
+function printCurrentLetter() {
+  const html = document.getElementById('letterPaper').outerHTML;
+  const w = window.open('', '_blank', 'width=850,height=900');
+  w.document.write(`<!DOCTYPE html><html><head><title>${esc(document.getElementById('lvTitle').textContent)}</title><style>body{margin:24px;font-family:Georgia,serif}</style></head><body>${html}</body></html>`);
+  w.document.close();
+  setTimeout(() => w.print(), 250);
+}
+
+function openSignLetter(id) {
+  document.getElementById('es_letter_id').value = id;
+  openModal('letterSignModal');
+  setupSigCanvas('empSigCanvas');
+  clearSigCanvas('empSigCanvas');
+}
+
+async function submitEmployeeSign() {
+  const id = document.getElementById('es_letter_id').value;
+  if (!sigHasInk['empSigCanvas']) { toast('Please draw your signature first.'); return; }
+  const sigData = document.getElementById('empSigCanvas').toDataURL('image/png');
+  try {
+    const r = await api(`/api/letters/${id}/sign`, { method: 'PUT', body: JSON.stringify({ signature_data: sigData }) });
+    toast(r.message);
+    closeModal('letterSignModal');
+    loadLetters();
+  } catch (err) { toast(err.message); }
+}
+
+async function deleteLetter(id) {
+  await api(`/api/letters/${id}`, { method: 'DELETE' });
+  toast('Letter deleted');
+  loadLetters();
 }
 
 init();

@@ -1,5 +1,4 @@
--- Multi-Company SaaS Employee Management Schema
--- Optional: server start hote hi ye sab automatically create & migrate ho jata hai.
+
 CREATE DATABASE IF NOT EXISTS employee_manager;
 USE employee_manager;
 
@@ -469,4 +468,36 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   entity_id VARCHAR(40) DEFAULT NULL,
   details TEXT DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS hr_letters (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  company_id INT NOT NULL DEFAULT 1,
+  employee_id INT NOT NULL,
+  letter_type ENUM('Offer Letter', 'Increment Letter', 'Experience Letter', 'Relieving Letter', 'Bonafide Letter') NOT NULL DEFAULT 'Offer Letter',
+  title VARCHAR(180) NOT NULL,
+  reference_no VARCHAR(60) NOT NULL,
+  effective_date DATE DEFAULT NULL,
+  new_salary DECIMAL(10,2) DEFAULT NULL,
+  new_designation VARCHAR(120) DEFAULT NULL,
+  body_text TEXT NOT NULL,
+  hr_signature_data MEDIUMTEXT DEFAULT NULL,
+  hr_signer_name VARCHAR(120) DEFAULT NULL,
+  emp_signature_data MEDIUMTEXT DEFAULT NULL,
+  emp_signed_at DATETIME DEFAULT NULL,
+  status ENUM('Issued', 'Signed') NOT NULL DEFAULT 'Issued',
+  created_by_user_id INT DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_history (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  company_id INT NOT NULL DEFAULT 1,
+  user_id INT NOT NULL,
+  prompt TEXT NOT NULL,
+  reply TEXT NOT NULL,
+  source VARCHAR(30) NOT NULL DEFAULT 'smart-sql',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

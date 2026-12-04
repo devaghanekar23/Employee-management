@@ -14,6 +14,8 @@ const engageRoutes = require('./routes/engage');
 const saasRoutes = require('./routes/saas');
 const operationsRoutes = require('./routes/operations');
 const hrsuiteRoutes = require('./routes/hrsuite');
+const aiRoutes = require('./routes/ai');
+const lettersRoutes = require('./routes/letters');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -39,6 +41,8 @@ app.use('/api/engage', engageRoutes);
 app.use('/api/saas', saasRoutes);
 app.use('/api/ops', operationsRoutes);
 app.use('/api/hr', hrsuiteRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/letters', lettersRoutes);
 
 // Auth Pages (Dedicated Sign In & Company Registration Views)
 app.get('/login', (req, res) => {
