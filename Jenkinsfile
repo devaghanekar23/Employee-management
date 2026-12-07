@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -10,27 +11,32 @@ pipeline {
         TEST_NAMESPACE = 'employee-app-test'
         PROD_NAMESPACE = 'employee-app-prod'
 
-        SERVICE_NAME   = 'employee-app-service'
+        SERVICE_NAME = 'employee-app-service'
+    }
+
+    options {
+        skipDefaultCheckout(true)
     }
 
     stages {
 
-        stage('Checkout Master Branch') {
+        // 1. Checkout
+        stage('Checkout') {
             steps {
                 git branch: 'master',
                     url: 'https://github.com/devaghanekar23/Employee-management.git'
             }
         }
 
+        // 2. Build Docker Image
         stage('Build Docker Image') {
             steps {
-                sh '''
-                    docker build -t ${DOCKER_IMAGE}:${IMAGE_TAG} .
-                '''
+                sh 'docker build -t ${DOCKER_IMAGE}:${IMAGE_TAG} .'
             }
         }
 
-        stage('Push to Docker Hub') {
+        // 3. Push Docker Image
+        stage('Push Docker Image') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -50,72 +56,57 @@ pipeline {
             }
         }
 
-        // ======================================
-        // DEVELOPMENT
-        // ======================================
-
-        stage('Deploy Development') {
+        // 4. Development
+        stage('Development') {
             steps {
                 script {
-                    deployEnvironment(env.DEV_NAMESPACE, 'DEV')
+                    deployEnvironment(env.DEV_NAMESPACE, 'dev')
                 }
             }
         }
 
-        // ======================================
-        // TESTING
-        // ======================================
-
-        stage('Deploy Testing') {
+        // 5. Testing
+        stage('Testing') {
             steps {
                 script {
-                    deployEnvironment(env.TEST_NAMESPACE, 'TEST')
+                    deployEnvironment(env.TEST_NAMESPACE, 'test')
                 }
             }
         }
 
-        // ======================================
-        // MANUAL APPROVAL
-        // ======================================
-
+        // 6. Manual Approval
         stage('Production Approval') {
             steps {
                 timeout(time: 30, unit: 'MINUTES') {
                     input(
-                        message: 'Development and Testing successful. Deploy to Production?',
-                        ok: 'Approve Production'
+                        message: 'Testing successful! Approve Production deployment?',
+                        ok: 'Approve'
                     )
                 }
             }
         }
 
-        // ======================================
-        // PRODUCTION
-        // ======================================
-
-        stage('Deploy Production') {
+        // 7. Production
+        stage('Production') {
             steps {
                 script {
-                    deployEnvironment(env.PROD_NAMESPACE, 'PROD')
+                    deployEnvironment(env.PROD_NAMESPACE, 'prod')
                 }
             }
         }
 
-        // ======================================
-        // FINAL VERIFICATION
-        // ======================================
-
+        // 8. Verify
         stage('Final Verification') {
             steps {
                 sh '''
-                    echo "========== DEVELOPMENT =========="
-                    kubectl get all -n ${DEV_NAMESPACE}
+                    echo "===== DEVELOPMENT ====="
+                    kubectl get pods,svc,hpa -n ${DEV_NAMESPACE}
 
-                    echo "========== TESTING =========="
-                    kubectl get all -n ${TEST_NAMESPACE}
+                    echo "===== TESTING ====="
+                    kubectl get pods,svc,hpa -n ${TEST_NAMESPACE}
 
-                    echo "========== PRODUCTION =========="
-                    kubectl get all -n ${PROD_NAMESPACE}
+                    echo "===== PRODUCTION ====="
+                    kubectl get pods,svc,hpa -n ${PROD_NAMESPACE}
                 '''
             }
         }
@@ -124,11 +115,11 @@ pipeline {
     post {
         success {
             echo "All environments deployed successfully!"
-            echo "Docker Image: ${env.DOCKER_IMAGE}:${env.IMAGE_TAG}"
+            echo "Image: ${env.DOCKER_IMAGE}:${env.IMAGE_TAG}"
         }
 
         failure {
-            echo "Pipeline failed. Check Jenkins console output."
+            echo "Deployment failed. Check Jenkins console."
         }
 
         always {
@@ -141,85 +132,60 @@ pipeline {
 }
 
 
-// ==========================================
-// REUSABLE ENVIRONMENT DEPLOYMENT FUNCTION
-// ==========================================
+// =====================================
+// COMMON DEPLOYMENT FUNCTION
+// =====================================
 
-def deployEnvironment(String namespace, String envName) {
+def deployEnvironment(String namespace, String environmentName) {
 
-    echo "Starting ${envName} deployment"
+    echo "Starting ${environmentName} deployment"
 
-    // 1. Create namespace automatically
-
+    // Create namespace
     sh """
         kubectl create namespace ${namespace} \
           --dry-run=client -o yaml | kubectl apply -f -
     """
 
-    // 2. Apply environment-specific resources
-
+    // Deploy MySQL and other resources
     sh """
-        sed 's|namespace: employee-app|namespace: ${namespace}|g' \
-          k8s/configmap.yml | kubectl apply -f -
-
-        sed 's|namespace: employee-app|namespace: ${namespace}|g' \
-          k8s/secret.yml | kubectl apply -f -
-
-        sed 's|namespace: employee-app|namespace: ${namespace}|g' \
-          k8s/pvc.yml | kubectl apply -f -
-
-        sed 's|namespace: employee-app|namespace: ${namespace}|g' \
-          k8s/mysql.yml | kubectl apply -f -
+        for file in configmap.yml secret.yml pvc.yml mysql.yml
+        do
+            sed 's|namespace: employee-app|namespace: ${namespace}|g' \
+              k8s/\$file | kubectl apply -f -
+        done
 
         kubectl rollout status deployment/mysql \
           -n ${namespace} --timeout=240s
     """
 
-    // 3. Create Service only if it does not exist
-    // Use ClusterIP to avoid NodePort conflicts
-    // between three environments.
-
+    // Create application Service
     sh """
-        kubectl get svc ${env.SERVICE_NAME} \
-          -n ${namespace} >/dev/null 2>&1 || \
-        sed -e 's|namespace: employee-app|namespace: ${namespace}|g' \
-            -e 's|type: NodePort|type: ClusterIP|g' \
-            -e '/nodePort:/d' \
-            k8s/service.yml | kubectl apply -f -
+        if ! kubectl get svc ${env.SERVICE_NAME} -n ${namespace} >/dev/null 2>&1; then
+
+            sed -e 's|namespace: employee-app|namespace: ${namespace}|g' \
+                -e 's|type: NodePort|type: ClusterIP|g' \
+                -e '/nodePort:/d' \
+                k8s/service.yml | kubectl apply -f -
+
+        fi
     """
 
-    // 4. Detect current live color
-
-    def active = sh(
+    // Detect active Blue-Green color
+    def activeColor = sh(
         script: """
-            kubectl get endpoints ${env.SERVICE_NAME} \
+            kubectl get svc ${env.SERVICE_NAME} \
               -n ${namespace} \
-              -o jsonpath='{.subsets[0].addresses[0].ip}' \
-              2>/dev/null || true
+              -o jsonpath='{.spec.selector.version}' 2>/dev/null || true
         """,
         returnStdout: true
     ).trim()
 
-    def activeColor = ''
-
-    if (active) {
-        activeColor = sh(
-            script: """
-                kubectl get svc ${env.SERVICE_NAME} \
-                  -n ${namespace} \
-                  -o jsonpath='{.spec.selector.version}'
-            """,
-            returnStdout: true
-        ).trim()
-    }
-
     def newColor = (activeColor == 'blue') ? 'green' : 'blue'
 
-    echo "${envName}: Active=${activeColor ?: 'none'}"
-    echo "${envName}: Deploying=${newColor}"
+    echo "Active: ${activeColor ?: 'none'}"
+    echo "Deploying: ${newColor}"
 
-    // 5. Deploy new Blue-Green version
-
+    // Deploy new version
     sh """
         sed -e 's|namespace: employee-app|namespace: ${namespace}|g' \
             -e 's|__COLOR__|${newColor}|g' \
@@ -230,7 +196,8 @@ def deployEnvironment(String namespace, String envName) {
           -n ${namespace} --timeout=240s
     """
 
-    // 6. Smoke test BEFORE traffic switch
+    // Smoke Test before traffic switch
+    def smokePod = "smoke-${environmentName}-${env.BUILD_NUMBER}"
 
     sh """
         POD_IP=\$(kubectl get pods \
@@ -240,9 +207,7 @@ def deployEnvironment(String namespace, String envName) {
 
         test -n "\$POD_IP"
 
-        echo "Testing ${envName} at \$POD_IP"
-
-        kubectl run smoke-${envName}-\${BUILD_NUMBER} \
+        kubectl run ${smokePod} \
           --rm -i --restart=Never \
           --image=busybox:1.36 \
           -n ${namespace} -- \
@@ -250,10 +215,9 @@ def deployEnvironment(String namespace, String envName) {
           http://\$POD_IP:3000/login
     """
 
-    echo "${envName} smoke test passed!"
+    echo "${environmentName} smoke test passed!"
 
-    // 7. Switch traffic only after successful test
-
+    // Switch traffic
     sh """
         kubectl patch svc ${env.SERVICE_NAME} \
           -n ${namespace} \
@@ -262,7 +226,6 @@ def deployEnvironment(String namespace, String envName) {
         kubectl get endpoints ${env.SERVICE_NAME} -n ${namespace}
     """
 
-    echo "${envName} deployment completed successfully!"
+    echo "${environmentName} deployment completed!"
     echo "Live color: ${newColor}"
-    echo "Previous color: ${activeColor ?: 'none'}"
 }
