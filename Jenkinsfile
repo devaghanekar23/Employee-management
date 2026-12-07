@@ -240,11 +240,14 @@ def deployEnvironment(String namespace, String environmentName) {
     echo "${environmentName} smoke test passed!"
 
     
-    // 8. Switch traffic to new color
+    
+    // 8. Switch traffic with rollback protection
+
     withEnv([
         "NAMESPACE=${namespace}",
         "SERVICE_NAME=${env.SERVICE_NAME}",
-        "NEW_COLOR=${newColor}"
+        "NEW_COLOR=${newColor}",
+        "OLD_COLOR=${activeColor}"
     ]) {
         sh '''
             set -e
@@ -258,23 +261,38 @@ def deployEnvironment(String namespace, String environmentName) {
               -l "app=employee-app,version=$NEW_COLOR" \
               -o jsonpath='{.items[0].status.podIP}')
 
+            VERIFIED=false
+
             for attempt in $(seq 1 30); do
+
                 ENDPOINTS=$(kubectl get endpoints "$SERVICE_NAME" \
                   -n "$NAMESPACE" \
                   -o jsonpath='{.subsets[*].addresses[*].ip}')
 
                 if echo "$ENDPOINTS" | tr ' ' '\\n' | grep -Fxq "$NEW_POD_IP"; then
-                    echo "New Service endpoint verified: $NEW_POD_IP"
-                    exit 0
+                    VERIFIED=true
+                    break
                 fi
 
                 sleep 2
             done
 
-            echo "ERROR: New Service endpoint was not verified"
-            exit 1
+            if [ "$VERIFIED" != "true" ]; then
+                echo "Endpoint verification failed!"
+
+                if [ -n "$OLD_COLOR" ]; then
+                    kubectl patch svc "$SERVICE_NAME" \
+                      -n "$NAMESPACE" \
+                      -p "{\"spec\":{\"selector\":{\"app\":\"employee-app\",\"version\":\"$OLD_COLOR\"}}}"
+                fi
+
+                exit 1
+            fi
+
+            echo "Traffic successfully switched to $NEW_COLOR"
         '''
     }
+
 
 
     // 9. Scale down old deployment after successful traffic switch
