@@ -239,41 +239,43 @@ def deployEnvironment(String namespace, String environmentName) {
 
     echo "${environmentName} smoke test passed!"
 
+    
     // 8. Switch traffic to new color
-    sh """
-        kubectl patch svc ${env.SERVICE_NAME} \
-          -n ${namespace} \
-          -p '{"spec":{"selector":{"app":"employee-app","version":"${newColor}"}}}'
+    withEnv([
+        "NAMESPACE=${namespace}",
+        "SERVICE_NAME=${env.SERVICE_NAME}",
+        "NEW_COLOR=${newColor}"
+    ]) {
+        sh '''
+            set -e
 
-        echo "Waiting for new Service endpoint..."
+            kubectl patch svc "$SERVICE_NAME" \
+              -n "$NAMESPACE" \
+              -p "{\"spec\":{\"selector\":{\"app\":\"employee-app\",\"version\":\"$NEW_COLOR\"}}}"
 
-        NEW_POD_IP=\\$(kubectl get pods \
-          -n ${namespace} \
-          -l app=employee-app,version=${newColor} \
-          -o jsonpath='{.items[0].status.podIP}')
+            NEW_POD_IP=$(kubectl get pods \
+              -n "$NAMESPACE" \
+              -l "app=employee-app,version=$NEW_COLOR" \
+              -o jsonpath='{.items[0].status.podIP}')
 
-        for attempt in \\$(seq 1 30); do
+            for attempt in $(seq 1 30); do
+                ENDPOINTS=$(kubectl get endpoints "$SERVICE_NAME" \
+                  -n "$NAMESPACE" \
+                  -o jsonpath='{.subsets[*].addresses[*].ip}')
 
-            ENDPOINTS=\\$(kubectl get endpoints ${env.SERVICE_NAME} \
-              -n ${namespace} \
-              -o jsonpath='{.subsets[*].addresses[*].ip}')
+                if echo "$ENDPOINTS" | tr ' ' '\\n' | grep -Fxq "$NEW_POD_IP"; then
+                    echo "New Service endpoint verified: $NEW_POD_IP"
+                    exit 0
+                fi
 
-            if echo "\\$ENDPOINTS" | tr ' ' '\\n' | grep -Fxq "\\$NEW_POD_IP"; then
-                echo "New Service endpoint verified: \\$NEW_POD_IP"
-                break
-            fi
+                sleep 2
+            done
 
-            sleep 2
-        done
+            echo "ERROR: New Service endpoint was not verified"
+            exit 1
+        '''
+    }
 
-        ENDPOINTS=\\$(kubectl get endpoints ${env.SERVICE_NAME} \
-          -n ${namespace} \
-          -o jsonpath='{.subsets[*].addresses[*].ip}')
-
-        echo "\\$ENDPOINTS" | tr ' ' '\\n' | grep -Fxq "\\$NEW_POD_IP"
-
-        kubectl get endpoints ${env.SERVICE_NAME} -n ${namespace}
-    """
 
     // 9. Scale down old deployment after successful traffic switch
     if (activeColor == 'blue' || activeColor == 'green') {
