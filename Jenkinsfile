@@ -95,7 +95,7 @@ pipeline {
             }
         }
 
-        // 8. Verify
+        // 8. Final Verification
         stage('Final Verification') {
             steps {
                 sh '''
@@ -133,44 +133,54 @@ pipeline {
 
 
 // =====================================
-// COMMON DEPLOYMENT FUNCTION
+// COMMON BLUE-GREEN DEPLOYMENT FUNCTION
 // =====================================
 
 def deployEnvironment(String namespace, String environmentName) {
 
     echo "Starting ${environmentName} deployment"
 
-    // Create namespace
+    // 1. Create namespace
     sh """
         kubectl create namespace ${namespace} \
           --dry-run=client -o yaml | kubectl apply -f -
     """
 
-    // Deploy MySQL and other resources
+    // 2. Remove old HPAs
+    // HPA is temporarily disabled for single-node Minikube.
+    sh """
+        kubectl delete hpa \
+          employee-app-hpa-blue \
+          employee-app-hpa-green \
+          -n ${namespace} \
+          --ignore-not-found=true
+    """
+
+    // 3. Deploy ConfigMap, Secret, PVC and MySQL
     sh """
         for file in configmap.yml secret.yml pvc.yml mysql.yml
         do
             sed 's|namespace: employee-app|namespace: ${namespace}|g' \
-              k8s/\$file | kubectl apply -f -
+              k8s/\\$file | kubectl apply -f -
         done
 
         kubectl rollout status deployment/mysql \
-          -n ${namespace} --timeout=240s
+          -n ${namespace} --timeout=300s
     """
 
-    // Create application Service
+    // 4. Create application Service if not present
     sh """
-        if ! kubectl get svc ${env.SERVICE_NAME} -n ${namespace} >/dev/null 2>&1; then
+        if ! kubectl get svc ${env.SERVICE_NAME} \
+          -n ${namespace} >/dev/null 2>&1; then
 
             sed -e 's|namespace: employee-app|namespace: ${namespace}|g' \
                 -e 's|type: NodePort|type: ClusterIP|g' \
                 -e '/nodePort:/d' \
                 k8s/service.yml | kubectl apply -f -
-
         fi
     """
 
-    // Detect active Blue-Green color
+    // 5. Detect currently active color
     def activeColor = sh(
         script: """
             kubectl get svc ${env.SERVICE_NAME} \
@@ -182,49 +192,100 @@ def deployEnvironment(String namespace, String environmentName) {
 
     def newColor = (activeColor == 'blue') ? 'green' : 'blue'
 
-    echo "Active: ${activeColor ?: 'none'}"
-    echo "Deploying: ${newColor}"
+    echo "Current active color: ${activeColor ?: 'none'}"
+    echo "New deployment color: ${newColor}"
 
-    // Deploy new version
+    // 6. Apply only Deployment from template.
+    // HPA section is excluded.
+    // Force one replica and prevent extra rollout surge.
     sh """
-        sed -e 's|namespace: employee-app|namespace: ${namespace}|g' \
-            -e 's|__COLOR__|${newColor}|g' \
-            -e 's|__IMAGE__|${env.DOCKER_IMAGE}:${env.IMAGE_TAG}|g' \
-            k8s/templates/deployment.tpl.yml | kubectl apply -f -
+        awk '/^---[[:space:]]*\\$/ {exit} {print}' \
+          k8s/templates/deployment.tpl.yml | \
+        sed -E \
+          -e 's|namespace: employee-app|namespace: ${namespace}|g' \
+          -e 's|__COLOR__|${newColor}|g' \
+          -e 's|__IMAGE__|${env.DOCKER_IMAGE}:${env.IMAGE_TAG}|g' \
+          -e 's/^([[:space:]]*replicas:).*/\\\\1 1/' \
+          -e 's|maxUnavailable: 0|maxUnavailable: 1|' \
+          -e 's|maxSurge: 1|maxSurge: 0|' \
+          | kubectl apply -f -
 
         kubectl rollout status deployment/employee-app-${newColor} \
-          -n ${namespace} --timeout=240s
+          -n ${namespace} --timeout=300s
     """
 
-    // Smoke Test before traffic switch
+    echo "${newColor} deployment is ready!"
+
+    // 7. Smoke Test before traffic switch
     def smokePod = "smoke-${environmentName}-${env.BUILD_NUMBER}"
 
     sh """
-        POD_IP=\$(kubectl get pods \
+        POD_IP=\\$(kubectl get pods \
           -n ${namespace} \
           -l app=employee-app,version=${newColor} \
           -o jsonpath='{.items[0].status.podIP}')
 
-        test -n "\$POD_IP"
+        test -n "\\$POD_IP"
+
+        echo "Testing application at: \\$POD_IP"
 
         kubectl run ${smokePod} \
           --rm -i --restart=Never \
           --image=busybox:1.36 \
           -n ${namespace} -- \
           wget -q -T 10 -O /dev/null \
-          http://\$POD_IP:3000/login
+          http://\\$POD_IP:3000/login
     """
 
     echo "${environmentName} smoke test passed!"
 
-    // Switch traffic
+    // 8. Switch traffic to new color
     sh """
         kubectl patch svc ${env.SERVICE_NAME} \
           -n ${namespace} \
           -p '{"spec":{"selector":{"app":"employee-app","version":"${newColor}"}}}'
 
+        echo "Waiting for new Service endpoint..."
+
+        NEW_POD_IP=\\$(kubectl get pods \
+          -n ${namespace} \
+          -l app=employee-app,version=${newColor} \
+          -o jsonpath='{.items[0].status.podIP}')
+
+        for attempt in \\$(seq 1 30); do
+
+            ENDPOINTS=\\$(kubectl get endpoints ${env.SERVICE_NAME} \
+              -n ${namespace} \
+              -o jsonpath='{.subsets[*].addresses[*].ip}')
+
+            if echo "\\$ENDPOINTS" | tr ' ' '\\n' | grep -Fxq "\\$NEW_POD_IP"; then
+                echo "New Service endpoint verified: \\$NEW_POD_IP"
+                break
+            fi
+
+            sleep 2
+        done
+
+        ENDPOINTS=\\$(kubectl get endpoints ${env.SERVICE_NAME} \
+          -n ${namespace} \
+          -o jsonpath='{.subsets[*].addresses[*].ip}')
+
+        echo "\\$ENDPOINTS" | tr ' ' '\\n' | grep -Fxq "\\$NEW_POD_IP"
+
         kubectl get endpoints ${env.SERVICE_NAME} -n ${namespace}
     """
+
+    // 9. Scale down old deployment after successful traffic switch
+    if (activeColor == 'blue' || activeColor == 'green') {
+
+        sh """
+            kubectl scale deployment/employee-app-${activeColor} \
+              --replicas=0 \
+              -n ${namespace}
+        """
+
+        echo "Old ${activeColor} deployment scaled down."
+    }
 
     echo "${environmentName} deployment completed!"
     echo "Live color: ${newColor}"
