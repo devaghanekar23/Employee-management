@@ -22,8 +22,9 @@ def deployEnvironment(String namespace, String hostPort) {
 
                 kubectl apply -f k8s/configmap-prod.yml
                 kubectl apply -f k8s/secret-prod.yml
-                kubectl apply -f k8s/pvc.yml \
-                  --namespace="$TARGET_NS"
+
+                sed "s|__NAMESPACE__|$TARGET_NS|g" \
+                k8s/pvc.yml | kubectl apply -f -
 
                 kubectl apply -f k8s/mysql-prod.yml
 
