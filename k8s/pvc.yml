@@ -1,9 +1,8 @@
-# App ka data: uploads (avatars) + data/employees.txt
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: employee-app-pvc
-  namespace: employee-app
+  namespace: __NAMESPACE__
 spec:
   accessModes:
     - ReadWriteOnce
