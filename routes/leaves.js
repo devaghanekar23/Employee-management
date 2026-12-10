@@ -2,6 +2,7 @@ const express = require('express');
 const { getPool } = require('../config/db');
 const { requireAuth } = require('../utils/auth');
 const { logAudit } = require('../utils/audit');
+const { dispatchEmployeeWhatsAppAlert } = require('../utils/whatsapp');
 
 const router = express.Router();
 router.use(requireAuth(['admin', 'hr', 'super_admin']));
@@ -21,7 +22,7 @@ async function notifyEmployee(pool, companyId, employeeId, title, message) {
        VALUES (?, ?, ?, ?, 'leave')`,
       [companyId, employeeId, title, message]
     );
-  } catch (_) {}
+  } catch (_) { }
 }
 
 // GET /api/leaves/stats
@@ -354,6 +355,12 @@ router.post('/', async (req, res) => {
       ? `HR has logged and approved your ${leave_type} (${days} day${days > 1 ? 's' : ''}: ${start_date} to ${end_date}).`
       : `A ${leave_type} request for ${days} day${days > 1 ? 's' : ''} (${start_date} to ${end_date}) has been submitted.`;
     await notifyEmployee(pool, cid, employee_id, notifTitle, notifMsg);
+    await logAudit(pool, req, {
+      action: initialStatus === 'Approved' ? 'LEAVE_APPROVED' : 'APPLY_LEAVE',
+      entityType: 'leave',
+      entityId: result.insertId,
+      details: `${emp[0].full_name} — ${leave_type} (${days}d: ${start_date} to ${end_date}) [${initialStatus}]`
+    });
 
     res.status(201).json({
       message: `Leave ${initialStatus === 'Approved' ? 'approved & logged' : 'applied'} successfully for ${emp[0].full_name} (${days} day${days > 1 ? 's' : ''}).`,
@@ -453,6 +460,15 @@ router.put('/:id/status', async (req, res) => {
       `Leave ${status}`,
       `Your ${leaveRow.leave_type} request (${String(leaveRow.start_date).slice(0, 10)} to ${String(leaveRow.end_date).slice(0, 10)}) has been ${status.toLowerCase()}.${remarkSuffix}`
     );
+
+    const waStatusEmoji = status === 'Approved' ? '✅' : '❌';
+    await dispatchEmployeeWhatsAppAlert(
+      pool,
+      cid,
+      leaveRow.employee_id,
+      `${waStatusEmoji} *Leave ${status}*\nYour *${leaveRow.leave_type}* request (${String(leaveRow.start_date).slice(0, 10)} to ${String(leaveRow.end_date).slice(0, 10)}) has been *${status}*${remarkSuffix ? `\nNote: ${remarkSuffix.replace(/^\s*Note:\s*/i, '')}` : ''}.`,
+      `leave_${status.toLowerCase()}`
+    ).catch(() => { });
 
     await logAudit(pool, req, { action: `LEAVE_${status.toUpperCase()}`, entityType: 'leave', entityId: req.params.id, details: `${leaveRow.leave_type} (${leaveRow.days}d)` });
     res.json({ message: `Leave application ${status.toLowerCase()} successfully.` });

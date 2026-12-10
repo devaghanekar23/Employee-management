@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reports</title>
   <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/wp-responsive.css" />
   <style>
+    [data-theme="dark"]{
+      --bg:#090e1a;--card:#0f172a;--panel:#0f172a;--soft:#182235;--text:#f1f5f9;--muted:#94a3b8;--border:#1e293b;--line:#1e293b;--primary:#3b82f6;--primary-soft:rgba(59,130,246,.16);
+    }
+    .main{padding:22px 26px;max-width:1400px;width:100%;margin:0 auto}
+    .container{max-width:none;margin:0;padding:0}
     .avatar-sm {
       width: 32px;
       height: 32px;
@@ -119,23 +125,11 @@
   </style>
 </head>
 <body>
-  <nav class="navbar">
-    <div class="brand"><div class="brand-logo">E</div> Employee Data Manager</div>
-    <div class="nav-links">
-      <a href="/dashboard">Dashboard</a>
-      <a href="/attendance">Attendance</a>
-      <a href="/leaves">Leaves</a>
-      <a href="/payroll">Payroll</a>
-      <a href="/org-chart">Org Chart</a>
-      <a href="/report" class="active">Employee Report</a>
-      <a href="/engage">Team Hub</a>
-      <a href="/portal">Employee Portal</a>
-      <a href="/logout" style="color:var(--red)">Sign Out</a>
-    </div>
-  </nav>
-
-  <main class="container">
-    <h1 class="page-title">Employee Report & Analytics</h1>
+  <div class="app" id="appShell">
+    <aside class="side"></aside>
+    <main class="main">
+    <div class="container">
+    <h1 class="page-title">Employee Report &amp; Analytics</h1>
     <p class="page-sub">Comprehensive employee records, compensation statistics, diversity, and professional export options.</p>
 
     <div class="stats">
@@ -206,7 +200,9 @@
         </table>
       </div>
     </div>
-  </main>
+    </div>
+    </main>
+  </div>
 
   <div id="toast"></div>
 
@@ -413,5 +409,7 @@
 
     loadStats(); loadEmployees();
   </script>
+  <script src="/js/unified-sidebar.js"></script>
+  <script src="/js/ai-widget.js"></script>
 </body>
 </html>

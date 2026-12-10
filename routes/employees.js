@@ -528,6 +528,91 @@ router.get('/stats', async (req, res) => {
       LIMIT 6
     `, [cid]);
 
+    // 8. Extended Enterprise Dashboard Quadrant Cards (Attendance Today, Ops, ATS, Expenses/Assets, Payroll, Holidays)
+    let attendanceToday = { present: 0, half_day: 0, absent: 0 };
+    let opsSummary = { tasks_open: 0, tasks_done: 0, meetings_today: 0, open_tickets: 0 };
+    let recruitmentSummary = { open_jobs: 0, candidates: 0, hired: 0, letters_issued: 0 };
+    let financeSummary = { expenses_total: 0, expenses_pending: 0, expenses_queued: 0, assets_total: 0, payroll_paid: 0, payroll_total: 0 };
+    let upcomingHolidays = [];
+
+    try {
+      const [[attRow]] = await pool.query(
+        `SELECT
+          COALESCE(SUM(CASE WHEN status = 'Present' THEN 1 ELSE 0 END), 0) AS present_cnt,
+          COALESCE(SUM(CASE WHEN status = 'Half Day' THEN 1 ELSE 0 END), 0) AS half_cnt,
+          COALESCE(SUM(CASE WHEN status = 'Absent' THEN 1 ELSE 0 END), 0) AS absent_cnt
+         FROM attendance WHERE company_id = ? AND date = CURDATE()`,
+        [cid]
+      );
+      attendanceToday = {
+        present: Number(attRow?.present_cnt || 0),
+        half_day: Number(attRow?.half_cnt || 0),
+        absent: Number(attRow?.absent_cnt || 0)
+      };
+
+      const [[taskAgg]] = await pool.query(
+        `SELECT
+          COALESCE(SUM(CASE WHEN status <> 'Done' THEN 1 ELSE 0 END), 0) AS open_cnt,
+          COALESCE(SUM(CASE WHEN status = 'Done' THEN 1 ELSE 0 END), 0) AS done_cnt
+         FROM tasks WHERE company_id = ?`,
+        [cid]
+      );
+      const [[meetAgg]] = await pool.query(
+        'SELECT COUNT(*) AS cnt FROM meetings WHERE company_id = ? AND meeting_date >= CURDATE()',
+        [cid]
+      );
+      const [[ticketAgg]] = await pool.query(
+        "SELECT COUNT(*) AS cnt FROM support_tickets WHERE company_id = ? AND status IN ('Open','In Progress')",
+        [cid]
+      );
+      opsSummary = {
+        tasks_open: Number(taskAgg?.open_cnt || 0),
+        tasks_done: Number(taskAgg?.done_cnt || 0),
+        meetings_today: Number(meetAgg?.cnt || 0),
+        open_tickets: Number(ticketAgg?.cnt || 0)
+      };
+
+      const [[jobAgg]] = await pool.query("SELECT COALESCE(SUM(CASE WHEN status = 'Open' THEN 1 ELSE 0 END), 0) AS open_cnt FROM job_openings WHERE company_id = ?", [cid]);
+      const [[candAgg]] = await pool.query("SELECT COUNT(*) AS total_cnt, COALESCE(SUM(CASE WHEN hired_employee_id IS NOT NULL OR stage = 'Hired' THEN 1 ELSE 0 END), 0) AS hired_cnt FROM candidates WHERE company_id = ?", [cid]);
+      const [[letterAgg]] = await pool.query('SELECT COUNT(*) AS cnt FROM hr_letters WHERE company_id = ?', [cid]);
+      recruitmentSummary = {
+        open_jobs: Number(jobAgg?.open_cnt || 0),
+        candidates: Number(candAgg?.total_cnt || 0),
+        hired: Number(candAgg?.hired_cnt || 0),
+        letters_issued: Number(letterAgg?.cnt || 0)
+      };
+
+      const [[expAgg]] = await pool.query(
+        `SELECT
+          COALESCE(SUM(amount), 0) AS total_amt,
+          COALESCE(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending_cnt,
+          COALESCE(SUM(CASE WHEN reimbursement_status = 'Queued for Payroll' THEN amount ELSE 0 END), 0) AS queued_amt
+         FROM expenses WHERE company_id = ?`,
+        [cid]
+      );
+      const [[assetAgg]] = await pool.query('SELECT COUNT(*) AS cnt FROM assets WHERE company_id = ?', [cid]);
+      const curYm = new Date().toISOString().slice(0, 7);
+      const [[payAgg]] = await pool.query(
+        `SELECT COUNT(*) AS total_cnt, COALESCE(SUM(CASE WHEN status = 'Paid' THEN 1 ELSE 0 END), 0) AS paid_cnt
+         FROM payroll WHERE company_id = ? AND month = ?`,
+        [cid, curYm]
+      );
+      financeSummary = {
+        expenses_total: Number(expAgg?.total_amt || 0),
+        expenses_pending: Number(expAgg?.pending_cnt || 0),
+        expenses_queued: Number(expAgg?.queued_amt || 0),
+        assets_total: Number(assetAgg?.cnt || 0),
+        payroll_paid: Number(payAgg?.paid_cnt || 0),
+        payroll_total: Number(payAgg?.total_cnt || 0)
+      };
+
+      const [holRows] = await pool.query(
+        'SELECT title, holiday_date, holiday_type FROM company_holidays WHERE company_id = ? AND holiday_date >= CURDATE() ORDER BY holiday_date ASC LIMIT 6',
+        [cid]
+      );
+      upcomingHolidays = holRows || [];
+    } catch (_) {}
+
     res.json({
       ...totals,
       attrition_rate: attritionRate,
@@ -536,7 +621,12 @@ router.get('/stats', async (req, res) => {
       joiningTrend,
       upcomingBirthdays,
       upcomingAnniversaries,
-      pendingLeaves
+      pendingLeaves,
+      attendanceToday,
+      opsSummary,
+      recruitmentSummary,
+      financeSummary,
+      upcomingHolidays
     });
   } catch (err) {
     console.error(err);

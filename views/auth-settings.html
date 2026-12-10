@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auth &amp; Settings · WorkPulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/wp-responsive.css" />
+<style>
+:root{
+  --bg:#f4f6f9;--panel:#ffffff;--soft:#f1f5f9;--soft-2:#f8fafc;--text:#1e293b;--muted:#64748b;--line:#e6eaf0;
+  --primary:#2563eb;--primary-soft:#eff6ff;--green:#16a34a;--green-soft:#dcfce7;--red:#ef4444;--red-soft:#fef2f2;
+  --shadow:0 2px 12px rgba(15,23,42,.05);
+}
+[data-theme="dark"]{
+  --bg:#090e1a;--panel:#0f172a;--soft:#182235;--soft-2:#131b2e;--text:#f1f5f9;--muted:#94a3b8;--line:#1e293b;
+  --primary:#3b82f6;--primary-soft:rgba(59,130,246,.16);--green:#22c55e;--green-soft:rgba(34,197,94,.16);--red:#f43f5e;--red-soft:rgba(244,63,94,.16);
+  --shadow:0 4px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{display:grid;grid-template-columns:228px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line)}
+.main{padding:24px;max-width:1240px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.page-head h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.page-head p{font-size:13px;color:var(--muted);margin-top:3px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sub{font-size:12.5px;color:var(--muted);margin-top:-6px;line-height:1.45}
+.fg label{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.fg input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:13.5px;font-family:inherit}
+.fg input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.bad{background:var(--red-soft);color:var(--red);border-color:rgba(239,68,68,.25)}
+.info-pill-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.info-tile{background:var(--soft-2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.info-tile .k{font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.info-tile .v{font-size:13.5px;font-weight:700;margin-top:3px;word-break:break-word}
+.copy-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copy-row input{flex:1;min-width:170px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--green-soft);color:var(--green)}
+#toast{position:fixed;right:20px;bottom:20px;padding:11px 16px;border-radius:10px;background:var(--green);color:#fff;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:200}
+#toast.show{opacity:1}
+#toast.bad{background:var(--red)}
+@media(max-width:900px){.grid-2,.info-pill-box{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="appShell">
+  <aside class="side"></aside>
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <h1>🔐 Auth &amp; Workspace Settings</h1>
+        <p>Manage account authentication, password security, team invite access, WhatsApp alerts, and UI preferences.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn sm" href="/company-profile">🏢 Company Profile</a>
+        <a class="btn sm primary" href="/dashboard">← Back to Dashboard</a>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Card 1: Auth & Change Password -->
+      <form class="card" onsubmit="changeMyPassword(event)">
+        <h2>🛡️ Authentication &amp; Password Security</h2>
+        <p class="sub">Signed-in session details and account password update.</p>
+        <div class="info-pill-box">
+          <div class="info-tile"><div class="k">Signed In As</div><div class="v" id="auName">—</div></div>
+          <div class="info-tile"><div class="k">Role &amp; Access</div><div class="v" id="auRole" style="text-transform:capitalize">—</div></div>
+          <div class="info-tile"><div class="k">Login Email</div><div class="v" id="auEmail">—</div></div>
+          <div class="info-tile"><div class="k">Workspace Code</div><div class="v" id="auCode">—</div></div>
+        </div>
+        <div class="fg">
+          <label>Current Password *</label>
+          <input type="password" id="curPass" required placeholder="Enter current password" />
+        </div>
+        <div class="fg">
+          <label>New Password * (min 6 chars)</label>
+          <input type="password" id="newPass" required minlength="6" placeholder="Enter new strong password" />
+        </div>
+        <div class="fg">
+          <label>Confirm New Password *</label>
+          <input type="password" id="confPass" required minlength="6" placeholder="Re-enter new password" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <a class="btn sm bad" href="/logout">🚪 Sign Out Session</a>
+          <button type="submit" class="btn primary" id="pwBtn">Update Password</button>
+        </div>
+      </form>
+
+      <!-- Card 2: WhatsApp & Notification Automation -->
+      <form class="card" onsubmit="saveWaSettings(event)">
+        <h2>💬 WhatsApp &amp; Notification Settings <span class="badge">Active</span></h2>
+        <p class="sub">1-click WhatsApp links work free automatically. Optionally add Meta Cloud API credentials for background alerts.</p>
+        <div class="fg">
+          <label>Company WhatsApp Number</label>
+          <input type="text" id="waNum" placeholder="e.g. +91 98765 43210" />
+        </div>
+        <div class="fg">
+          <label>Meta Phone Number ID</label>
+          <input type="text" id="waPhoneId" placeholder="Optional Cloud API Phone ID" />
+        </div>
+        <div class="fg">
+          <label style="display:flex;justify-content:space-between"><span>Meta Cloud API Access Token</span><span id="waTokHint" style="color:var(--green)"></span></label>
+          <input type="password" id="waToken" autocomplete="off" placeholder="Leave blank to keep existing token" />
+        </div>
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer">
+          <input type="checkbox" id="waAuto" style="width:17px;height:17px;margin-top:2px;accent-color:#16a34a" />
+          <span style="font-size:12.5px;line-height:1.45"><strong>Auto-send WhatsApp Alerts</strong> on Leave Approval, Salary Disbursal &amp; Digital Letters</span>
+        </label>
+        <div style="display:flex;justify-content:flex-end">
+          <button type="submit" class="btn primary" id="waSaveBtn">Save Alert Settings</button>
+        </div>
+      </form>
+
+      <!-- Card 3: Team Onboarding & Login Links -->
+      <div class="card">
+        <h2>🔗 Team Onboarding &amp; Login Access</h2>
+        <p class="sub">Share this invite URL so HR managers &amp; employees register or sign in directly under your workspace.</p>
+        <div class="fg">
+          <label>Company Login / Invite URL</label>
+          <div class="copy-row">
+            <input type="text" id="setInviteUrl" readonly onclick="this.select()" />
+            <button type="button" class="btn sm primary" onclick="copyText(document.getElementById('setInviteUrl').value, 'Invite URL copied')">Copy</button>
+          </div>
+        </div>
+        <div class="fg">
+          <label>Public Careers Portal URL</label>
+          <div class="copy-row">
+            <input type="text" id="setCareersUrl" readonly onclick="this.select()" />
+            <button type="button" class="btn sm" onclick="copyText(document.getElementById('setCareersUrl').value, 'Careers URL copied')">Copy</button>
+            <a class="btn sm" id="setCareersOpen" href="/careers" target="_blank" rel="noopener">Open ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Appearance & Notification Preferences -->
+      <div class="card">
+        <h2>🎨 Workspace Experience &amp; Notifications</h2>
+        <p class="sub">Personalize theme mode, sidebar layout, and check live activity tracking.</p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);gap:10px">
+            <div><div style="font-size:13px;font-weight:700">Appearance Theme</div><div style="font-size:11.5px;color:var(--muted)">Switch between Cloud Light &amp; Dark theme</div></div>
+            <button type="button" class="btn sm" onclick="toggleThemeQuick()">🌓 Toggle Theme</button>
+          </div>
+          <div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft-2)">
+            <div style="font-size:13px;font-weight:700;color:var(--green)">✓ Activity Notifications Active</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:3px">Every attendance clock-in/out, leave request, approval, expense claim, payroll disbursal &amp; ticket triggers a live bell alert across pages.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+<script src="/js/common.js"></script>
+<script>
+let companyCache = {};
+
+function showToast(m, bad = false) {
+  const t = document.getElementById('toast');
+  t.textContent = m;
+  t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = ''; }, 3000);
+}
+
+function copyText(txt, msg) {
+  if (!txt) return;
+  navigator.clipboard?.writeText(txt.trim());
+  showToast(msg || 'Copied!');
+}
+
+function toggleThemeQuick() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('theme', next); localStorage.setItem('edm_theme', next); } catch (_) {}
+}
+
+async function initAuthSettings() {
+  try {
+    const [meRes, compRes] = await Promise.all([
+      api('/api/auth/me'),
+      api('/api/auth/company-info')
+    ]);
+    const u = meRes.user || {};
+    const c = compRes.company || {};
+    companyCache = c;
+    document.getElementById('auName').textContent = u.full_name || c.name || 'User';
+    document.getElementById('auRole').textContent = (u.role || 'admin').replace('_', ' ');
+    document.getElementById('auEmail').textContent = u.email || '—';
+    const code = c.company_code || u.company_code || 'COMP01';
+    document.getElementById('auCode').textContent = code;
+    document.getElementById('setInviteUrl').value = `${location.origin}/login?company=${encodeURIComponent(code)}`;
+    const carUrl = `${location.origin}/careers/${encodeURIComponent(code)}`;
+    document.getElementById('setCareersUrl').value = carUrl;
+    document.getElementById('setCareersOpen').href = carUrl;
+    document.getElementById('waNum').value = c.whatsapp_number || '';
+    document.getElementById('waPhoneId').value = c.whatsapp_phone_id || '';
+    document.getElementById('waAuto').checked = !!c.whatsapp_auto_alerts;
+    document.getElementById('waTokHint').textContent = c.has_whatsapp_token ? '✓ Configured' : 'Not set (free links active)';
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function changeMyPassword(e) {
+  e.preventDefault();
+  const currentPassword = document.getElementById('curPass').value;
+  const newPassword = document.getElementById('newPass').value;
+  const conf = document.getElementById('confPass').value;
+  if (newPassword !== conf) return showToast('New password and confirm password do not match.', true);
+  const btn = document.getElementById('pwBtn');
+  btn.disabled = true;
+  btn.textContent = 'Updating...';
+  try {
+    const res = await api('/api/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
+    document.getElementById('curPass').value = '';
+    document.getElementById('newPass').value = '';
+    document.getElementById('confPass').value = '';
+    showToast(res.message || 'Password updated successfully!');
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Update Password';
+  }
+}
+
+async function saveWaSettings(e) {
+  e.preventDefault();
+  const btn = document.getElementById('waSaveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  try {
+    const payload = {
+      name: companyCache.name || 'Workspace',
+      industry: companyCache.industry || 'Technology',
+      whatsapp_number: document.getElementById('waNum').value.trim(),
+      whatsapp_phone_id: document.getElementById('waPhoneId').value.trim(),
+      whatsapp_auto_alerts: document.getElementById('waAuto').checked
+    };
+    const tok = document.getElementById('waToken').value.trim();
+    if (tok) payload.whatsapp_api_token = tok;
+    const res = await api('/api/auth/company-info', { method: 'PUT', body: payload });
+    document.getElementById('waToken').value = '';
+    showToast(res.message || 'Settings saved!');
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Alert Settings';
+  }
+}
+
+initAuthSettings();
+</script>
+<script src="/js/unified-sidebar.js"></script>
+<script src="/js/ai-widget.js"></script>
+</body>
+</html>

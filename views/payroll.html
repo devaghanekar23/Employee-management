@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Payroll</title>
 <!-- CDN Libraries for PDF & Excel Export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="/css/wp-responsive.css" />
 <style>
 :root{
   --bg:#f3f4f7; --panel:#ffffff; --soft:#f6f7f9; --text:#111827; --muted:#6b7280; --line:#eceef2;
@@ -458,7 +459,7 @@ function renderTable() {
         </td>
         <td>
           <div class="sal-net">${fmt(r.net_salary)}</div>
-          <span class="sal-part">${r.paid_days} paid days</span>
+          <span class="sal-part">${r.paid_days} paid days${Number(r.reimbursement_amount || 0) > 0 ? ` · <b style="color:var(--green)">+${fmt(r.reimbursement_amount)} Reimb</b>` : ''}</span>
         </td>
         <td>
           <span class="${badgeClass}">${badgeText}</span>
@@ -577,7 +578,7 @@ function viewDetail(id) {
       <b>Email:</b> ${escapeHtml(r.email)} | <b>Status:</b> <span class="badge ${r.status === 'Paid' ? 'paid' : 'gen'}">${r.status}</span>
     </div>
 
-    <table class="calc-table">
+    <div class="table-wrap"><table class="calc-table">
       <thead>
         <tr>
           <th>Earnings Component</th>
@@ -605,14 +606,20 @@ function viewDetail(id) {
           <td>Loss of Pay (LOP)</td>
           <td style="text-align:right;color:var(--red)">-${fmt(r.lop_deduction)}</td>
         </tr>
+        ${Number(r.reimbursement_amount || 0) > 0 ? `<tr>
+          <td>Expense Reimbursements (Tax-Free)</td>
+          <td style="text-align:right;color:var(--green);font-weight:700">+${fmt(r.reimbursement_amount)}</td>
+          <td>—</td>
+          <td style="text-align:right">—</td>
+        </tr>` : ''}
         <tr class="total-row">
-          <td>Total Gross Earnings</td>
-          <td style="text-align:right">${fmt(r.gross_salary)}</td>
+          <td>Total Earnings &amp; Reimbursements</td>
+          <td style="text-align:right">${fmt(Number(r.gross_salary || 0) + Number(r.reimbursement_amount || 0))}</td>
           <td>Total Deductions</td>
           <td style="text-align:right;color:var(--red)">-${fmt(totalDed)}</td>
         </tr>
       </tbody>
-    </table>
+    </table></div>
 
     <div class="takehome-box">
       <div class="takehome-title">Net Take-Home Disbursed</div>
@@ -692,6 +699,7 @@ document.getElementById('themeBtn').addEventListener('click', () => setTheme(doc
 // Init
 loadPayroll();
 </script>
+<script src="/js/unified-sidebar.js"></script>
 </body>
 </html>
 

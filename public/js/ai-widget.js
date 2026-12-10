@@ -49,7 +49,7 @@
     }
     .wp-ai-icon-btn:hover { background: rgba(255,255,255,.28); }
     .wp-ai-body {
-      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 11px;
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; display: flex; flex-direction: column; gap: 11px;
       background: var(--bg, #f4f7fb);
     }
     .wp-ai-msg-wrap { display: flex; flex-direction: column; gap: 4px; max-width: 90%; }
@@ -67,7 +67,14 @@
       background: var(--panel, #fff); color: var(--text, #0f172a);
       border: 1px solid var(--line, #e2e8f0); border-bottom-left-radius: 4px;
     }
-    .wp-ai-msg.bot h4 { font-size: 14px; font-weight: 800; margin: 2px 0 6px; color: var(--primary, #2563eb); }
+    .wp-ai-msg.bot h4 { font-size: 14px; font-weight: 800; margin: 4px 0 6px; color: var(--primary, #2563eb); }
+    .wp-ai-msg.bot pre {
+      background: #0b1120; color: #e2e8f0; border: 1px solid rgba(148,163,184,.2);
+      border-radius: 10px; padding: 10px 12px; margin: 8px 0; overflow-x: auto;
+      font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.5; white-space: pre;
+    }
+    .wp-ai-msg.bot pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+    .wp-ai-msg.bot a { color: var(--primary, #3b82f6); text-decoration: underline; }
     .wp-ai-msg.bot code {
       background: var(--soft, #eef2f7); padding: 1px 5px; border-radius: 5px;
       font-family: ui-monospace, Consolas, monospace; font-size: 12px;
@@ -122,8 +129,9 @@
     }
     .wp-ai-send:disabled { opacity: .6; cursor: not-allowed; }
     @media(max-width: 520px) {
-      .wp-ai-fab { right: 12px; bottom: 12px; height: 44px; padding: 0 14px; font-size: 12.5px; }
-      .wp-ai-drawer, .wp-ai-drawer.max { right: 10px; left: 10px; width: auto; max-width: none; bottom: 64px; height: 74vh; }
+      .wp-ai-fab { right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: 42px; padding: 0 14px; font-size: 12.5px; }
+      .wp-ai-drawer, .wp-ai-drawer.max { right: 8px; left: 8px; width: auto; max-width: none; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); height: 72vh; height: 72dvh; max-height: calc(100dvh - 80px); border-radius: 16px; }
+      .wp-ai-input { font-size: 16px; }
     }
   `;
   document.head.appendChild(style);
@@ -175,12 +183,22 @@
   }
 
   function formatReply(text) {
-    let html = escHtml(text);
-    html = html.replace(/^###\s+(.+)$/gm, '<h4>$1</h4>');
+    const blocks = [];
+    let src = String(text == null ? '' : text).replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+      const idx = blocks.length;
+      blocks.push(`<pre><code>${escHtml(code.replace(/\n$/, ''))}</code></pre>`);
+      return `__WP_CODE_BLOCK_${idx}__`;
+    });
+    let html = escHtml(src);
+    html = html.replace(/^#{1,3}\s+(.+)$/gm, '<h4>$1</h4>');
     html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     html = html.replace(/(^|\s)_([^_]+)_/g, '$1<em>$2</em>');
     html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     html = html.replace(/\n/g, '<br/>');
+    blocks.forEach((b, i) => {
+      html = html.replace(`__WP_CODE_BLOCK_${i}__`, b);
+    });
     return html;
   }
 
@@ -188,7 +206,12 @@
     const token = localStorage.getItem('auth_token');
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
     if (token) headers['Authorization'] = 'Bearer ' + token;
-    const res = await fetch(url, { ...opts, headers, credentials: 'same-origin' });
+    let res;
+    try {
+      res = await fetch(url, { ...opts, headers, credentials: 'same-origin' });
+    } catch (netErr) {
+      throw new Error(`⚠️ Server connect nahi ho paya (${netErr.message}). Please check karein ki 'node server.js' chal raha hai aur page refresh karein.`);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || 'AI request failed.');
     return data;
@@ -220,6 +243,10 @@
         const a = document.createElement('a');
         a.className = 'wp-ai-link-btn';
         a.href = actionMeta.link.url;
+        if (/^https?:\/\//i.test(actionMeta.link.url)) {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
         a.textContent = (actionMeta.link.label || 'Open') + ' →';
         meta.appendChild(a);
       }
@@ -247,7 +274,7 @@
       const rows = data.history || [];
       bodyEl.innerHTML = '';
       if (!rows.length) {
-        appendMsg('👋 Hi! Main **WorkPulse AI Agent** hoon. Mujhse ChatGPT ki tarah kuch bhi poochein ya seedha tasks perform karwayein:\n• **✉️ Send Email:** _"rahul@company.com ko meeting reminder mail bhejo"_\n• **📜 Issue Letters:** _"Issue Offer Letter to Ankur salary 60000"_\n• **✅ Tasks & Leaves:** _"Assign task Q4 Audit to Ankur"_ / _"Approve all pending leaves"_\n• **🗓️ Meetings & Punch:** _"Schedule Sprint Sync tomorrow at 3 PM"_ / _"Check me in"_', false);
+        appendMsg('👋 Hi! Main **WorkPulse AI Agent** hoon. Mujhse ChatGPT ki tarah kuch bhi poochein ya seedha tasks perform karwayein:\n• **💬 WhatsApp:** _"Ankur ko WhatsApp par meeting reminder bhejo"_\n• **✉️ Send Email:** _"rahul@company.com ko meeting reminder mail bhejo"_\n• **📜 Issue Letters:** _"Issue Offer Letter to Ankur salary 60000"_\n• **✅ Tasks & Leaves:** _"Assign task Q4 Audit to Ankur"_ / _"Approve all pending leaves"_\n• **🗓️ Meetings & Punch:** _"Schedule Sprint Sync tomorrow at 3 PM"_ / _"Check me in"_', false);
       } else {
         rows.forEach(r => {
           appendMsg(r.prompt, true);
@@ -274,6 +301,7 @@
         chipsEl.appendChild(btn);
       });
     } catch (err) {
+      loadedOnce = false;
       bodyEl.innerHTML = `<div class="wp-ai-msg-wrap bot"><div class="wp-ai-msg bot">${escHtml(err.message)}</div></div>`;
     }
   }
@@ -320,6 +348,9 @@
     drawer.classList.toggle('max');
   });
   document.getElementById('wpAiCloseBtn').addEventListener('click', () => drawer.classList.remove('open'));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer.classList.contains('open')) drawer.classList.remove('open');
+  });
   document.getElementById('wpAiClearBtn').addEventListener('click', async () => {
     try {
       await aiFetch('/api/ai/history', { method: 'DELETE' });

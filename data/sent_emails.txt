@@ -1,0 +1,15 @@
+==================================================
+DATE:    2026-12-09T13:23:26.422Z
+TO:      devaghanekar23@gmail.com
+SUBJECT: Application Received — Devops Engineer at Quinter
+STATUS:  RECORDED_LOCALLY
+BODY:
+Hi Devendra Ghanekar,
+
+Thank you for applying for "Devops Engineer" (Engineering) at Quinter.
+Our HR team has received your application (Ref #2) and will review it shortly.
+
+Best regards,
+Hiring Team — Quinter
+==================================================
+

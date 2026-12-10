@@ -155,7 +155,7 @@ router.post('/candidates/:id/hire', requireAuth(['admin', 'hr', 'super_admin']),
       await pool.query(
         "INSERT INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, 'employee')",
         [cid, empId, uname, cand.email.toLowerCase(), hash, salt]
-      ).catch(() => {});
+      ).catch(() => { });
     }
 
     // Seed standard onboarding tasks
@@ -238,17 +238,17 @@ router.post('/checklists/template', requireAuth(['admin', 'hr', 'super_admin']),
     const type = checklist_type === 'Offboarding' ? 'Offboarding' : 'Onboarding';
     const items = type === 'Onboarding'
       ? [
-          ['Collect ID Proof, PAN & Education Certificates', 'HR'],
-          ['Sign Offer Letter, NDA & Code of Conduct', 'Legal'],
-          ['Setup Laptop, Official Email & Workspace Access', 'IT'],
-          ['Complete Team Orientation & Buddy Meet', 'Team']
-        ]
+        ['Collect ID Proof, PAN & Education Certificates', 'HR'],
+        ['Sign Offer Letter, NDA & Code of Conduct', 'Legal'],
+        ['Setup Laptop, Official Email & Workspace Access', 'IT'],
+        ['Complete Team Orientation & Buddy Meet', 'Team']
+      ]
       : [
-          ['Knowledge Transfer & Project Handover Sign-Off', 'Team'],
-          ['Collect Company Laptop, ID Card & Access Keys', 'IT'],
-          ['Revoke System & SaaS Workspace Credentials', 'Security'],
-          ['Process Full & Final Settlement + Experience Letter', 'Payroll']
-        ];
+        ['Knowledge Transfer & Project Handover Sign-Off', 'Team'],
+        ['Collect Company Laptop, ID Card & Access Keys', 'IT'],
+        ['Revoke System & SaaS Workspace Credentials', 'Security'],
+        ['Process Full & Final Settlement + Experience Letter', 'Payroll']
+      ];
     for (const [title, cat] of items) {
       await pool.query(
         'INSERT INTO checklists (company_id, employee_id, checklist_type, task_title, category) VALUES (?, ?, ?, ?, ?)',
@@ -409,6 +409,12 @@ router.post('/tickets', async (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?, 'Open')`,
       [cid, targetEmpId, subject.trim(), category, priority, description.trim()]
     );
+    await logAudit(pool, req, {
+      action: 'CREATE_TICKET',
+      entityType: 'support_ticket',
+      entityId: ins.insertId,
+      details: `[${priority}] ${category}: ${subject.trim()}`
+    });
     res.status(201).json({ message: 'Helpdesk ticket raised! HR/IT will respond soon.', id: ins.insertId });
   } catch (err) {
     res.status(500).json({ message: 'Could not create ticket.' });
@@ -431,7 +437,7 @@ router.put('/tickets/:id', requireAuth(['admin', 'hr', 'super_admin']), async (r
     await pool.query(
       "INSERT INTO notifications (company_id, employee_id, title, message, type, link_url) VALUES (?, ?, ?, ?, 'info', '/hr-suite?tab=tickets')",
       [cid, t.employee_id, `Ticket ${nextStatus}: ${t.subject}`, (admin_reply || '').trim() || `Ticket status changed to ${nextStatus}.`]
-    ).catch(() => {});
+    ).catch(() => { });
     await logAudit(pool, req, { action: 'REPLY_TICKET', entityType: 'support_ticket', entityId: t.id, details: `${t.subject} → ${nextStatus}` });
     res.json({ message: `Ticket updated (${nextStatus}).` });
   } catch (err) {

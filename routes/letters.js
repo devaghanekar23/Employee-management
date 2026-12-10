@@ -2,6 +2,7 @@ const express = require('express');
 const { getPool } = require('../config/db');
 const { requireAuth } = require('../utils/auth');
 const { logAudit } = require('../utils/audit');
+const { dispatchEmployeeWhatsAppAlert } = require('../utils/whatsapp');
 
 const router = express.Router();
 router.use(requireAuth());
@@ -50,7 +51,7 @@ router.get('/', async (req, res) => {
     const myEmpId = await resolveMyEmpId(pool, req);
 
     let sql = `
-      SELECT l.*, e.full_name AS employee_name, e.emp_code, e.department, e.designation, e.email AS employee_email,
+      SELECT l.*, e.full_name AS employee_name, e.emp_code, e.department, e.designation, e.email AS employee_email, e.phone AS employee_phone,
              c.name AS company_name, c.company_code, c.logo_url AS company_logo
       FROM hr_letters l
       JOIN employees e ON l.employee_id = e.id AND e.company_id = l.company_id
@@ -161,6 +162,14 @@ router.post('/', requireAuth(['admin', 'hr', 'super_admin']), async (req, res) =
     await pool.query(
       "INSERT INTO notifications (company_id, employee_id, title, message, type, link_url) VALUES (?, ?, ?, ?, 'info', '/hr-suite?tab=letters')",
       [cid, employee_id, `📜 New ${cleanType} Issued`, `${signerName} issued "${finalTitle}" (${ref}). Review and E-Sign in HR Suite → Digital Letters.`]
+    ).catch(() => {});
+
+    await dispatchEmployeeWhatsAppAlert(
+      pool,
+      cid,
+      employee_id,
+      `📜 *New ${cleanType} Issued*\nHi ${emp.full_name}, ${signerName} has issued "${finalTitle}" (Ref: ${ref}). Please review and E-Sign in WorkPulse → HR Suite → Digital Letters.`,
+      'hr_letter_issued'
     ).catch(() => {});
 
     await logAudit(pool, req, { action: 'ISSUE_HR_LETTER', entityType: 'hr_letter', entityId: ins.insertId, details: `${cleanType} for ${emp.full_name} (${ref})` });

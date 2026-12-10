@@ -167,8 +167,8 @@ router.post('/login', async (req, res) => {
     const pool = getPool();
     const expectedName = formatNameFromEmail(input);
 
-    // Check if user already exists
-    const [existingUsers] = await pool.query(
+    // Check if user already exists (by email, username, or company emp_code)
+    let [existingUsers] = await pool.query(
       `SELECT u.*, c.company_code, c.name AS company_name, c.status AS company_status
        FROM users u
        LEFT JOIN companies c ON u.company_id = c.id
@@ -176,6 +176,17 @@ router.post('/login', async (req, res) => {
        LIMIT 1`,
       [input, input]
     );
+    if (!existingUsers.length && !input.includes('@') && cleanCode) {
+      [existingUsers] = await pool.query(
+        `SELECT u.*, c.company_code, c.name AS company_name, c.status AS company_status
+         FROM employees e
+         JOIN companies c ON e.company_id = c.id
+         JOIN users u ON u.employee_id = e.id AND u.company_id = e.company_id
+         WHERE UPPER(c.company_code) = ? AND LOWER(e.emp_code) = ?
+         LIMIT 1`,
+        [cleanCode, input]
+      );
+    }
 
     let targetUserId = null;
 
@@ -423,6 +434,21 @@ router.get('/company-lookup', async (req, res) => {
   }
 });
 
+// GET /api/auth/public-contact (Public non-sensitive support WhatsApp info for Landing Page)
+router.get('/public-contact', async (req, res) => {
+  try {
+    const pool = getPool();
+    const [[comp]] = await pool.query('SELECT whatsapp_number, name FROM companies WHERE id = 1 LIMIT 1');
+    const waNum = (comp && comp.whatsapp_number) || process.env.SUPPORT_WHATSAPP || '';
+    res.json({
+      whatsapp_number: String(waNum || '').replace(/[^\d]/g, ''),
+      brand_name: (comp && comp.name) || 'WorkPulse SaaS'
+    });
+  } catch (_) {
+    res.json({ whatsapp_number: '', brand_name: 'WorkPulse SaaS' });
+  }
+});
+
 // GET /api/auth/company-info
 router.get('/company-info', requireAuth(), async (req, res) => {
   try {
@@ -437,8 +463,13 @@ router.get('/company-info', requireAuth(), async (req, res) => {
        FROM users WHERE company_id = ?`,
       [cid]
     );
+    let safeComp = null;
+    if (comp) {
+      safeComp = { ...comp, has_whatsapp_token: !!comp.whatsapp_api_token };
+      delete safeComp.whatsapp_api_token;
+    }
     res.json({
-      company: comp || null,
+      company: safeComp,
       stats: {
         employee_count: Number(empRow?.cnt || 0),
         user_count: Number(userRow?.total_users || 0),
@@ -451,14 +482,25 @@ router.get('/company-info', requireAuth(), async (req, res) => {
   }
 });
 
-// PUT /api/auth/company-info (Company Admin updates their own company name, industry & custom logo)
+// PUT /api/auth/company-info (Company Admin updates their own company name, industry, logo & WhatsApp settings)
 router.put('/company-info', requireAuth(['admin', 'super_admin']), async (req, res) => {
   try {
-    const { name = '', industry = '', logo = undefined } = req.body;
+    const {
+      name = '',
+      industry = '',
+      logo = undefined,
+      whatsapp_number = undefined,
+      whatsapp_phone_id = undefined,
+      whatsapp_api_token = undefined,
+      whatsapp_auto_alerts = undefined
+    } = req.body;
     if (name.trim().length < 2) return res.status(400).json({ message: 'Company name must be at least 2 characters.' });
     const pool = getPool();
     const cid = req.user.company_id || 1;
-    const [[existing]] = await pool.query('SELECT logo_url FROM companies WHERE id = ?', [cid]);
+    const [[existing]] = await pool.query(
+      'SELECT logo_url, whatsapp_number, whatsapp_phone_id, whatsapp_api_token, whatsapp_auto_alerts FROM companies WHERE id = ?',
+      [cid]
+    );
     let nextLogo = existing ? existing.logo_url : null;
 
     if (logo === 'REMOVE') {
@@ -481,13 +523,29 @@ router.put('/company-info', requireAuth(['admin', 'super_admin']), async (req, r
       }
     }
 
+    const nextWaNum = whatsapp_number !== undefined
+      ? (String(whatsapp_number).replace(/[^\d+]/g, '').slice(0, 20) || null)
+      : (existing ? existing.whatsapp_number : null);
+    const nextWaPhoneId = whatsapp_phone_id !== undefined
+      ? (String(whatsapp_phone_id).trim() || null)
+      : (existing ? existing.whatsapp_phone_id : null);
+    let nextWaToken = existing ? existing.whatsapp_api_token : null;
+    if (whatsapp_api_token === 'CLEAR') nextWaToken = null;
+    else if (typeof whatsapp_api_token === 'string' && whatsapp_api_token.trim()) nextWaToken = whatsapp_api_token.trim();
+    const nextWaAuto = whatsapp_auto_alerts !== undefined
+      ? Boolean(whatsapp_auto_alerts)
+      : (existing ? Boolean(existing.whatsapp_auto_alerts) : true);
+
     await pool.query(
-      'UPDATE companies SET name = ?, industry = ?, logo_url = ? WHERE id = ?',
-      [name.trim(), industry.trim() || 'Technology', nextLogo, cid]
+      'UPDATE companies SET name = ?, industry = ?, logo_url = ?, whatsapp_number = ?, whatsapp_phone_id = ?, whatsapp_api_token = ?, whatsapp_auto_alerts = ? WHERE id = ?',
+      [name.trim(), industry.trim() || 'Technology', nextLogo, nextWaNum, nextWaPhoneId, nextWaToken, nextWaAuto, cid]
     );
     const [[updated]] = await pool.query('SELECT * FROM companies WHERE id = ?', [cid]);
-    await logAudit(pool, req, { action: 'UPDATE_COMPANY_SETTINGS', entityType: 'company', entityId: cid, details: `Updated ${name.trim()} branding/profile` });
-    res.json({ message: 'Company settings & branding updated.', company: updated || null });
+    let safeUpdated = updated ? { ...updated, has_whatsapp_token: !!updated.whatsapp_api_token } : null;
+    if (safeUpdated) delete safeUpdated.whatsapp_api_token;
+
+    await logAudit(pool, req, { action: 'UPDATE_COMPANY_SETTINGS', entityType: 'company', entityId: cid, details: `Updated ${name.trim()} branding/WhatsApp` });
+    res.json({ message: 'Company settings & WhatsApp config saved!', company: safeUpdated });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not update company profile.' });

@@ -3,6 +3,7 @@ const { getPool } = require('../config/db');
 const { sendEmail } = require('../utils/mailer');
 const { requireAuth } = require('../utils/auth');
 const { logAudit } = require('../utils/audit');
+const { dispatchEmployeeWhatsAppAlert } = require('../utils/whatsapp');
 
 const router = express.Router();
 router.use(requireAuth(['admin', 'hr', 'super_admin']));
@@ -70,6 +71,7 @@ router.get('/', async (req, res) => {
     const [rows] = await pool.query(sql, [month, cid]);
 
     const totalGross = rows.reduce((s, r) => s + Number(r.gross_salary), 0);
+    const totalReimbursements = rows.reduce((s, r) => s + Number(r.reimbursement_amount || 0), 0);
     const totalDeductions = rows.reduce((s, r) => s + Number(r.pf_deduction) + Number(r.tax_deduction) + Number(r.lop_deduction), 0);
     const totalNet = rows.reduce((s, r) => s + Number(r.net_salary), 0);
     const paidCount = rows.filter(r => r.status === 'Paid').length;
@@ -79,6 +81,7 @@ router.get('/', async (req, res) => {
       summary: {
         total_employees: rows.length,
         total_gross: totalGross,
+        total_reimbursements: totalReimbursements,
         total_deductions: totalDeductions,
         total_net: totalNet,
         paid_count: paidCount,
@@ -121,16 +124,38 @@ router.post('/run', async (req, res) => {
     const absentMap = {};
     attRows.forEach(a => { absentMap[a.employee_id] = Number(a.absent_count); });
 
+    // Fetch Approved expenses queued or belonging to this month for automatic reimbursement sync
+    const [expRows] = await pool.query(`
+      SELECT id, employee_id, amount
+      FROM expenses
+      WHERE company_id = ?
+        AND status = 'Approved'
+        AND reimbursement_status <> 'Paid in Payroll'
+        AND COALESCE(NULLIF(payroll_month, ''), DATE_FORMAT(expense_date, '%Y-%m')) = ?
+    `, [cid, month]);
+
+    const reimbMap = {};
+    const reimbIdsMap = {};
+    expRows.forEach(ex => {
+      reimbMap[ex.employee_id] = (reimbMap[ex.employee_id] || 0) + Number(ex.amount || 0);
+      if (!reimbIdsMap[ex.employee_id]) reimbIdsMap[ex.employee_id] = [];
+      reimbIdsMap[ex.employee_id].push(ex.id);
+    });
+
     let processedCount = 0;
+    let totalReimbSynced = 0;
 
     for (const emp of employees) {
       const absentDays = absentMap[emp.id] || 0;
       const calc = calculateStructure(emp.salary, absentDays, 30);
+      const reimbAmt = Math.round((reimbMap[emp.id] || 0) * 100) / 100;
+      const netWithReimb = calc.net_salary + reimbAmt;
+      totalReimbSynced += reimbAmt;
 
       await pool.query(`
         INSERT INTO payroll 
-          (company_id, employee_id, month, gross_salary, basic, hra, allowances, pf_deduction, tax_deduction, lop_deduction, net_salary, working_days, paid_days, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Generated')
+          (company_id, employee_id, month, gross_salary, basic, hra, allowances, pf_deduction, tax_deduction, lop_deduction, reimbursement_amount, net_salary, working_days, paid_days, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Generated')
         ON DUPLICATE KEY UPDATE
           gross_salary = VALUES(gross_salary),
           basic = VALUES(basic),
@@ -139,21 +164,33 @@ router.post('/run', async (req, res) => {
           pf_deduction = VALUES(pf_deduction),
           tax_deduction = VALUES(tax_deduction),
           lop_deduction = VALUES(lop_deduction),
+          reimbursement_amount = VALUES(reimbursement_amount),
           net_salary = VALUES(net_salary),
           working_days = VALUES(working_days),
           paid_days = VALUES(paid_days)
       `, [
         cid, emp.id, month, calc.gross_salary, calc.basic, calc.hra, calc.allowances,
-        calc.pf_deduction, calc.tax_deduction, calc.lop_deduction, calc.net_salary,
+        calc.pf_deduction, calc.tax_deduction, calc.lop_deduction, reimbAmt, netWithReimb,
         calc.working_days, calc.paid_days
       ]);
+
+      const expIds = reimbIdsMap[emp.id] || [];
+      if (expIds.length) {
+        const [[pr]] = await pool.query('SELECT id FROM payroll WHERE company_id = ? AND employee_id = ? AND month = ? LIMIT 1', [cid, emp.id, month]);
+        await pool.query(
+          `UPDATE expenses SET reimbursement_status = 'Queued for Payroll', payroll_month = ?, payroll_id = ? WHERE company_id = ? AND id IN (${expIds.map(() => '?').join(',')})`,
+          [month, pr?.id || null, cid, ...expIds]
+        );
+      }
       processedCount++;
     }
 
+    const reimbNote = totalReimbSynced > 0 ? ` (+₹${totalReimbSynced.toLocaleString('en-IN')} reimbursements synced)` : '';
     res.json({
-      message: `Payroll processed successfully for ${processedCount} employees for ${month}.`,
+      message: `Payroll processed successfully for ${processedCount} employees for ${month}${reimbNote}.`,
       month,
-      processed: processedCount
+      processed: processedCount,
+      reimbursements_synced: totalReimbSynced
     });
   } catch (err) {
     console.error(err);
@@ -181,11 +218,29 @@ router.put('/:id/pay', async (req, res) => {
   try {
     const pool = getPool();
     const today = new Date().toISOString().slice(0, 10);
+    const [[payRow]] = await pool.query(
+      'SELECT employee_id, month, net_salary FROM payroll WHERE id = ? AND company_id = ?',
+      [req.params.id, req.user.company_id]
+    );
+    if (!payRow) return res.status(404).json({ message: 'Payroll record not found.' });
     const [result] = await pool.query(
       "UPDATE payroll SET status = 'Paid', payment_date = ? WHERE id = ? AND company_id = ?",
       [today, req.params.id, req.user.company_id]
     );
     if (!result.affectedRows) return res.status(404).json({ message: 'Payroll record not found.' });
+    await pool.query(
+      `UPDATE expenses SET status = 'Reimbursed', reimbursement_status = 'Paid in Payroll'
+       WHERE company_id = ? AND status = 'Approved'
+         AND (payroll_id = ? OR (employee_id = ? AND payroll_month = ? AND reimbursement_status = 'Queued for Payroll'))`,
+      [req.user.company_id, req.params.id, payRow.employee_id, payRow.month]
+    ).catch(() => {});
+    await dispatchEmployeeWhatsAppAlert(
+      pool,
+      req.user.company_id,
+      payRow.employee_id,
+      `💸 *Salary Credited (${payRow.month})*\nYour net salary of *₹${Number(payRow.net_salary || 0).toLocaleString('en-IN')}* has been marked as *Paid* on ${today}. Check your WorkPulse portal for the payslip.`,
+      'payroll_paid'
+    ).catch(() => {});
     await logAudit(pool, req, { action: 'PAYROLL_MARK_PAID', entityType: 'payroll', entityId: req.params.id, details: `Marked payroll #${req.params.id} Paid` });
     res.json({ message: 'Payroll marked as Paid.' });
   } catch (err) {
@@ -201,10 +256,28 @@ router.put('/mark-all-paid', async (req, res) => {
     if (!month) return res.status(400).json({ message: 'Month is required.' });
     const pool = getPool();
     const today = new Date().toISOString().slice(0, 10);
+    const [pendingRows] = await pool.query(
+      "SELECT employee_id, net_salary FROM payroll WHERE month = ? AND company_id = ? AND status <> 'Paid'",
+      [month, req.user.company_id]
+    );
     const [result] = await pool.query(
       "UPDATE payroll SET status = 'Paid', payment_date = ? WHERE month = ? AND company_id = ?",
       [today, month, req.user.company_id]
     );
+    await pool.query(
+      `UPDATE expenses SET status = 'Reimbursed', reimbursement_status = 'Paid in Payroll'
+       WHERE company_id = ? AND status = 'Approved' AND payroll_month = ? AND reimbursement_status = 'Queued for Payroll'`,
+      [req.user.company_id, month]
+    ).catch(() => {});
+    for (const row of pendingRows) {
+      await dispatchEmployeeWhatsAppAlert(
+        pool,
+        req.user.company_id,
+        row.employee_id,
+        `💸 *Salary Credited (${month})*\nYour net salary of *₹${Number(row.net_salary || 0).toLocaleString('en-IN')}* has been marked as *Paid* on ${today}. Check your WorkPulse portal for the payslip.`,
+        'payroll_bulk_paid'
+      ).catch(() => {});
+    }
     await logAudit(pool, req, { action: 'PAYROLL_MARK_ALL_PAID', entityType: 'payroll', entityId: month, details: `Marked ${result.affectedRows} records Paid for ${month}` });
     res.json({ message: `Marked all ${result.affectedRows} payroll records as Paid for ${month}.` });
   } catch (err) {

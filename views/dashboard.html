@@ -3,709 +3,744 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Dashboard</title>
+<title>WorkPulse · Cloud Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/wp-responsive.css" />
 <style>
 :root{
-  --bg:#f8fafc; --panel:#ffffff; --panel-rgb:255,255,255; --soft:#f1f5f9; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
-  --primary:#4f46e5; --primary-hover:#4338ca; --primary-soft:#eef2ff; --accent:#f58a5b; --accent-soft:#fff1ea;
-  --green:#10b981; --green-soft:#ecfdf5; --red:#ef4444; --red-soft:#fef2f2;
-  --amber:#f59e0b; --amber-soft:#fffbeb; --purple:#8b5cf6; --purple-soft:#f5f3ff;
-  --cyan:#06b6d4; --cyan-soft:#ecfeff;
-  --shadow:0 1px 3px rgba(15,23,42,.04), 0 10px 25px -5px rgba(15,23,42,.05);
-  --shadow-hover:0 16px 32px -6px rgba(79,70,229,.14), 0 4px 12px -2px rgba(15,23,42,.04);
+  --bg:#f4f6f9; --panel:#ffffff; --panel-rgb:255,255,255; --soft:#f1f5f9; --soft-2:#f8fafc;
+  --text:#1e293b; --muted:#64748b; --line:#e6eaf0; --line-strong:#cbd5e1;
+  --primary:#2563eb; --primary-hover:#1d4ed8; --primary-soft:#eff6ff; --accent:#f97316; --accent-soft:#fff7ed;
+  --green:#16a34a; --green-soft:#dcfce7; --red:#ef4444; --red-soft:#fef2f2;
+  --amber:#d97706; --amber-soft:#fef3c7; --purple:#7c3aed; --purple-soft:#f5f3ff;
+  --cyan:#0284c7; --cyan-soft:#f0f9ff;
+  --shadow:0 2px 12px rgba(15,23,42,.05);
+  --shadow-hover:0 10px 26px rgba(15,23,42,.09);
 }
 [data-theme="dark"]{
-  --bg:#090d16; --panel:#111827; --panel-rgb:17,24,39; --soft:#1a2234; --text:#f8fafc; --muted:#94a3b8; --line:#1e293b;
-  --primary:#6366f1; --primary-hover:#818cf8; --primary-soft:#1e1b4b; --accent:#ff9d73; --accent-soft:#3a2418;
-  --green:#10b981; --green-soft:#064e3b; --red:#f43f5e; --red-soft:#4c0519;
-  --amber:#f59e0b; --amber-soft:#451a03; --purple:#a78bfa; --purple-soft:#2e1f4d;
-  --cyan:#38bdf8; --cyan-soft:#082f49;
-  --shadow:0 4px 20px rgba(0,0,0,.45);
-  --shadow-hover:0 16px 36px rgba(99,102,241,.22);
+  --bg:#090e1a; --panel:#0f172a; --panel-rgb:15,23,42; --soft:#182235; --soft-2:#131b2e;
+  --text:#f1f5f9; --muted:#94a3b8; --line:#1e293b; --line-strong:#334155;
+  --primary:#3b82f6; --primary-hover:#60a5fa; --primary-soft:rgba(59,130,246,.16); --accent:#fb923c; --accent-soft:rgba(251,146,60,.15);
+  --green:#22c55e; --green-soft:rgba(34,197,94,.16); --red:#f43f5e; --red-soft:rgba(244,63,94,.16);
+  --amber:#fbbf24; --amber-soft:rgba(245,158,11,.15); --purple:#a78bfa; --purple-soft:rgba(167,139,250,.16);
+  --cyan:#38bdf8; --cyan-soft:rgba(56,189,248,.15);
+  --shadow:0 4px 18px rgba(0,0,0,.35);
+  --shadow-hover:0 14px 32px rgba(0,0,0,.5);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{
   font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-  font-size:14px;
-  overflow:hidden;
+  background:var(--bg);color:var(--text);font-size:13.5px;overflow:hidden;
   -webkit-font-smoothing:antialiased;
 }
 button{font-family:inherit;cursor:pointer}
 a{text-decoration:none;color:inherit}
 
-.app{display:grid;grid-template-columns:72px 420px 1fr;height:100vh;min-width:0;overflow:hidden}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(148,163,184,.38);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.65)}
 
-/* Sidebar */
+/* Shell Grid */
+.app{display:grid;grid-template-columns:228px 1fr;height:100vh;height:100dvh;min-width:0;overflow:hidden;transition:grid-template-columns .2s ease}
+.app.dir-mode{grid-template-columns:228px 360px 1fr}
+.app.sb-collapsed{grid-template-columns:68px 1fr}
+.app.sb-collapsed.dir-mode{grid-template-columns:68px 360px 1fr}
+
+/* Enterprise Left Sidebar matching Screenshot 1 */
 .side{
-  background:var(--panel);
-  border-right:1px solid var(--line);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  padding:20px 0;
-  gap:10px;
-  z-index:30;
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;position:relative;z-index:35;min-height:0;
+}
+.sb-profile{
+  display:flex;align-items:center;gap:11px;padding:15px 16px;
+  border-bottom:1px solid var(--line);min-height:66px;position:relative;
 }
 .logo{
-  width:42px;height:42px;border-radius:13px;
-  background:linear-gradient(135deg,#6366f1 0%,#3b82f6 50%,#06b6d4 100%);
-  color:#fff;display:grid;place-items:center;
-  font-weight:800;font-size:19px;
-  box-shadow:0 4px 14px rgba(99,102,241,.35);
-  letter-spacing:-.02em;margin-bottom:14px;
-  transition:transform .2s;
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:15px;overflow:hidden;
 }
-.logo:hover{transform:scale(1.06)}
+.sb-user-meta{min-width:0;flex:1}
+.sb-user-name{font-size:13.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-role{font-size:11.5px;color:var(--muted);font-weight:500;text-transform:capitalize}
+.sb-collapse-btn{
+  position:absolute;right:-12px;top:50%;transform:translateY(-50%);
+  width:24px;height:24px;border-radius:50%;background:var(--panel);
+  border:1px solid var(--line);color:var(--muted);display:grid;place-items:center;
+  font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:40;transition:.15s;
+}
+.sb-collapse-btn:hover{color:var(--primary);border-color:var(--primary)}
 
+.sb-nav{flex:1;overflow-y:auto;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
 .nav{
-  width:44px;height:44px;border-radius:12px;
-  display:grid;place-items:center;color:var(--muted);
-  border:none;background:none;position:relative;
-  transition:all .18s cubic-bezier(0.16, 1, 0.3, 1);
+  width:100%;padding:9px 12px;border-radius:9px;
+  display:flex;align-items:center;gap:11px;color:var(--muted);
+  border:none;background:none;position:relative;text-align:left;
+  font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  transition:all .14s ease;white-space:nowrap;
 }
-.nav:hover{background:var(--soft);color:var(--text)}
-.nav.active{
-  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
-  color:#fff;
-  box-shadow:0 4px 14px rgba(79,70,229,.35);
+.nav:hover{background:var(--soft-2);color:var(--text)}
+.nav.active{background:var(--primary-soft);color:var(--primary)}
+.nav svg{width:18px;height:18px;flex-shrink:0}
+.nav-caret{margin-left:auto;font-size:10px;opacity:.65;transition:transform .18s ease}
+.sb-group.open > .nav .nav-caret{transform:rotate(180deg)}
+.sb-sub{
+  display:none;flex-direction:column;gap:2px;
+  padding:3px 0 4px 28px;margin-left:10px;border-left:1px solid var(--line);
 }
-.nav svg{width:22px;height:22px}
-.nav[data-tip]:hover::after{
-  content:attr(data-tip);
-  position:absolute;left:56px;
-  background:rgba(15,23,42,.92);
-  backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);
-  color:#fff;padding:6px 12px;border-radius:8px;
-  font-size:12px;font-weight:600;white-space:nowrap;
-  z-index:90;box-shadow:0 4px 16px rgba(0,0,0,.3);
-  pointer-events:none;
+.sb-group.open > .sb-sub{display:flex}
+.sb-sub-item{
+  width:100%;border:none;background:none;text-align:left;
+  display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:8px;
+  font-size:12px;font-weight:600;color:var(--muted);text-decoration:none;cursor:pointer;
+  transition:all .14s ease;
 }
+.sb-sub-item:hover{background:var(--soft-2);color:var(--text)}
+.sb-sub-item.active{background:var(--primary-soft);color:var(--primary)}
+.app.sb-collapsed .sb-sub{display:none !important}
 .spacer{flex:1}
+.sb-foot{border-top:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:2px}
 
-/* List panel */
-.list-panel{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.lp-top{padding:22px 22px 14px}
-.crumb{
-  color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.02em;
-  margin-bottom:14px;display:flex;align-items:center;gap:6px;
+/* Collapsed sidebar adjustments */
+.app.sb-collapsed .sb-user-meta,
+.app.sb-collapsed .nav-txt,
+.app.sb-collapsed .nav-caret{display:none}
+.app.sb-collapsed .sb-profile{justify-content:center;padding:14px 8px}
+.app.sb-collapsed .nav{justify-content:center;padding:10px}
+.app.sb-collapsed .sb-collapse-btn{transform:translateY(-50%) rotate(180deg)}
+.app.sb-collapsed .nav[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;left:58px;top:50%;transform:translateY(-50%);
+  background:#0f172a;color:#fff;padding:5px 10px;border-radius:7px;font-size:11.5px;
+  text-transform:none;letter-spacing:0;white-space:nowrap;z-index:95;pointer-events:none;
 }
+
+/* Directory List Panel (visible in dir-mode) */
+.list-panel{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+}
+.app:not(.dir-mode) .list-panel{display:none;border-right:none}
+.lp-top{padding:16px 16px 10px}
+.crumb{color:var(--muted);font-size:11.5px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px}
 .crumb b{color:var(--text);font-weight:700}
-.lp-title{display:flex;align-items:center;justify-content:space-between}
-.lp-title h1{
-  font-size:23px;font-weight:800;letter-spacing:-.025em;
-  display:flex;align-items:center;gap:10px;
-}
+.lp-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lp-title h1{font-size:19px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
 .pill{
-  background:var(--primary-soft);color:var(--primary);
-  border:1px solid rgba(79,70,229,.2);
-  font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;
-  letter-spacing:.02em;
+  background:var(--primary-soft);color:var(--primary);border:1px solid rgba(37,99,235,.2);
+  font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;
 }
 .btn{
-  border:1px solid var(--line);background:var(--panel);
-  color:var(--text);padding:9px 16px;border-radius:11px;
-  font-size:13px;font-weight:600;
-  transition:all .18s cubic-bezier(0.16, 1, 0.3, 1);
-  display:inline-flex;align-items:center;gap:6px;touch-action:manipulation;
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;
+  transition:.15s;display:inline-flex;align-items:center;gap:6px;touch-action:manipulation;
 }
-.btn:hover{background:var(--soft);border-color:var(--primary);transform:translateY(-1px)}
-.btn.primary{
-  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
-  border-color:transparent;color:#fff;
-  box-shadow:0 4px 12px rgba(79,70,229,.25);
-}
-.btn.primary:hover{filter:brightness(1.08);box-shadow:0 6px 18px rgba(79,70,229,.35)}
-.btn.success{background:linear-gradient(135deg,#10b981,#059669);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(16,185,129,.25)}
+.btn:hover{background:var(--soft);border-color:var(--line-strong)}
+.btn.primary{background:var(--primary);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.22)}
+.btn.primary:hover{background:var(--primary-hover)}
+.btn.success{background:var(--green);border-color:transparent;color:#fff}
 .btn.danger{color:var(--red);border-color:rgba(239,68,68,.3);background:var(--red-soft)}
-.btn.danger:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.danger:hover{background:var(--red);color:#fff}
 .btn.outline-accent{border-color:var(--accent);color:var(--accent);background:var(--panel)}
 .btn.outline-accent:hover{background:var(--accent-soft)}
-.btn.sm{padding:6px 12px;font-size:12px;border-radius:9px}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
 .btn:disabled{opacity:.6;cursor:not-allowed}
 
-.search{position:relative;margin-top:16px}
-.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
-.search input{padding-left:40px;padding-right:36px}
-.search-kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.search{position:relative;margin-top:10px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.search input{padding-left:34px;padding-right:34px;background:var(--soft-2);font-size:13px;padding-top:8px;padding-bottom:8px}
+.search-kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none}
 input,select,textarea{
-  width:100%;padding:11px 14px;border:1px solid var(--line);
-  background:var(--panel);color:var(--text);border-radius:11px;
-  font-size:13.5px;font-family:inherit;transition:all .15s ease;
+  width:100%;padding:9px 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:9px;font-size:13px;font-family:inherit;transition:.15s;
 }
-input:focus,select:focus,textarea:focus{
-  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);
-}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.filters select{font-size:12.5px;padding:9px 12px;font-weight:500}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.filters select{font-size:12px;padding:7px 9px;font-weight:600;background:var(--soft-2)}
 .filters .filter-sort{grid-column:1 / -1}
 .selrow{
-  display:flex;align-items:center;gap:8px;
-  padding:10px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  color:var(--muted);font-size:12.5px;font-weight:500;flex-wrap:wrap;background:var(--soft);
+  display:flex;align-items:center;gap:6px;padding:8px 14px;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  color:var(--muted);font-size:12px;font-weight:600;flex-wrap:wrap;background:var(--soft-2);
 }
 .selrow .grow{flex:1}
-input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);padding:0;cursor:pointer}
-.list{flex:1;overflow-y:auto;padding:12px 14px 24px}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--primary);padding:0;cursor:pointer}
+.list{flex:1;overflow-y:auto;padding:8px 10px 24px}
 .item{
-  display:flex;align-items:center;gap:12px;
-  padding:12px 14px;border-radius:14px;cursor:pointer;
-  transition:all .18s cubic-bezier(0.16, 1, 0.3, 1);
-  position:relative;margin-bottom:6px;
-  border:1px solid transparent;background:var(--panel);
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;cursor:pointer;
+  transition:.14s;position:relative;margin-bottom:4px;border:1px solid transparent;background:var(--panel);
 }
-.item:hover{
-  background:var(--soft);border-color:var(--line);
-  transform:translateY(-1px);
-}
-.item.active{
-  background:var(--primary-soft);
-  border-color:rgba(79,70,229,.35);
-  box-shadow:0 4px 14px rgba(79,70,229,.12);
-}
-.item.active::before{
-  content:'';position:absolute;left:0;top:10px;bottom:10px;width:4px;
-  border-radius:0 4px 4px 0;background:var(--primary);
-}
+.item:hover{background:var(--soft-2);border-color:var(--line)}
+.item.active{background:var(--primary-soft);border-color:rgba(37,99,235,.3)}
 .item .meta{flex:1;min-width:0}
-.item .nm{
-  font-weight:700;font-size:14px;color:var(--text);
-  display:flex;align-items:center;gap:8px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.item .ds{
-  color:var(--muted);font-size:12px;font-weight:500;
-  margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.item .go{
-  opacity:0;width:28px;height:28px;border-radius:50%;
-  background:var(--panel);display:grid;place-items:center;
-  border:1px solid var(--line);transition:.15s;color:var(--muted);
-  font-size:15px;flex-shrink:0;
-}
-.item:hover .go,.item.active .go{opacity:1;color:var(--primary);border-color:var(--primary)}
+.item .nm{font-weight:700;font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .ds{color:var(--muted);font-size:11.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .go{opacity:0;width:24px;height:24px;border-radius:50%;background:var(--panel);display:grid;place-items:center;border:1px solid var(--line);color:var(--muted);font-size:13px;flex-shrink:0}
+.item:hover .go,.item.active .go{opacity:1;color:var(--primary)}
 
-/* Avatar with Image or Initial fallback */
 .avatar{
-  width:44px;height:44px;border-radius:50%;
-  display:grid;place-items:center;font-weight:800;color:#fff;
-  font-size:15px;flex-shrink:0;letter-spacing:-.02em;
-  overflow:hidden;position:relative;box-shadow:0 2px 8px rgba(0,0,0,.15);
-  border:2px solid var(--panel);
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;
+  font-size:13px;flex-shrink:0;overflow:hidden;position:relative;border:2px solid var(--panel);box-shadow:0 2px 6px rgba(0,0,0,.12);
 }
-.avatar.lg{width:72px;height:72px;font-size:26px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.avatar.lg{width:64px;height:64px;font-size:22px}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.avatar-cam{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;color:#fff;font-size:16px;cursor:pointer}
+.avatar-cam{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;color:#fff;font-size:15px;cursor:pointer}
 .avatar.lg:hover .avatar-cam{display:grid}
+.empty{text-align:center;color:var(--muted);padding:42px 20px}
 
-.empty{text-align:center;color:var(--muted);padding:50px 20px}
+/* Right Main Workspace Column */
+.main-col{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--bg)}
 
-/* Detail panel */
-.detail{overflow-y:auto;overflow-x:hidden;background:var(--bg);min-height:0;min-width:0}
-.dhead{
-  display:flex;align-items:center;gap:16px;
-  padding:20px 28px;border-bottom:1px solid var(--line);
-  position:sticky;top:0;background:rgba(var(--panel-rgb),.88);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  z-index:10;transition:all .2s ease;
+/* Enterprise Sticky Top Bar matching Screenshots 1 & 3 */
+.topbar{
+  height:60px;flex-shrink:0;background:var(--panel);border-bottom:1px solid var(--line);
+  padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;z-index:25;
 }
-.dhead .who{flex:1;min-width:0}
-.dhead h2{font-size:22px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.dhead .role{color:var(--muted);font-size:13px;font-weight:500;margin-top:2px}
-.dhead-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;order:1}
-.exec-badge{
-  display:inline-flex;align-items:center;gap:6px;
-  font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
-  color:var(--primary);background:var(--primary-soft);
-  padding:3px 10px;border-radius:999px;margin-bottom:4px;
+.tb-left{display:flex;align-items:center;gap:12px;min-width:0}
+.mob-menu-btn{display:none;border:1px solid var(--line);background:var(--panel);width:36px;height:36px;border-radius:9px;font-size:18px;color:var(--text)}
+.tb-title{font-size:18px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-code-chip{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  padding:3px 9px;border-radius:6px;background:var(--soft);color:var(--muted);
+  border:1px solid var(--line);cursor:pointer;white-space:nowrap;
 }
-.live-beacon-sm{
-  width:6px;height:6px;border-radius:50%;background:var(--green);
-  box-shadow:0 0 0 0 rgba(16,185,129,.7);animation:pulse-beacon 2s infinite;
+.ws-code-chip:hover{color:var(--primary);border-color:var(--primary)}
+.tb-right{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.tb-select{
+  width:auto;min-width:170px;background:var(--soft-2);border:1px solid var(--line);
+  padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--text);
 }
-@keyframes pulse-beacon{
-  0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}
-  70%{box-shadow:0 0 0 6px rgba(16,185,129,0)}
-  100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}
+.bell-btn{
+  position:relative;border:none;background:none;width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;color:var(--text);transition:.15s;
+}
+.bell-btn:hover{background:var(--soft)}
+.bell-dot{
+  position:absolute;top:5px;right:5px;min-width:16px;height:16px;border-radius:999px;
+  background:var(--red);color:#fff;font-size:10px;font-weight:800;display:none;
+  align-items:center;justify-content:center;padding:0 4px;
+}
+.bell-dot.show{display:flex}
+
+/* Profile Dropdown matching Screenshot 3 Pixel-for-Pixel */
+.prof-wrap{position:relative}
+.prof-btn{
+  display:inline-flex;align-items:center;gap:5px;border:none;background:none;
+  padding:4px 6px;border-radius:999px;color:var(--primary);transition:.15s;
+}
+.prof-btn:hover{background:var(--soft)}
+.prof-pop{
+  position:absolute;right:0;top:46px;width:228px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 18px 42px rgba(15,23,42,.18);padding:8px 0;
+  display:none;z-index:120;animation:pop .14s ease-out;
+}
+.prof-pop.open{display:block}
+.prof-pop::before{
+  content:'';position:absolute;top:-7px;right:18px;width:12px;height:12px;
+  background:var(--panel);border-left:1px solid var(--line);border-top:1px solid var(--line);
+  transform:rotate(45deg);
+}
+.prof-pop button,.prof-pop a{
+  width:100%;display:flex;align-items:center;gap:12px;padding:10px 18px;
+  border:none;background:none;text-align:left;font-size:13.5px;font-weight:500;
+  color:var(--text);transition:.12s;cursor:pointer;
+}
+.prof-pop button:hover,.prof-pop a:hover{background:var(--soft-2);color:var(--primary)}
+.prof-pop svg{width:17px;height:17px;color:var(--muted);flex-shrink:0}
+.prof-pop button:hover svg,.prof-pop a:hover svg{color:var(--primary)}
+
+/* Scrollable Workspace Body */
+.detail{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0}
+.ov-wrap{padding:20px 24px 44px;display:flex;flex-direction:column;gap:22px;animation:fade .2s ease}
+
+/* 4-Column Quadrant Card Grid matching Screenshot 1 */
+.quad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+@media(max-width:1360px){.quad-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.quad-grid{grid-template-columns:1fr}}
+
+.q-block{display:flex;flex-direction:column;gap:8px}
+.q-head{
+  display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;
+  color:var(--text);padding-left:2px;
+}
+.q-head svg{width:16px;height:16px;color:var(--muted)}
+.q-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);overflow:hidden;min-height:132px;
+  display:flex;flex-direction:column;transition:box-shadow .16s, border-color .16s;
+}
+.q-card:hover{box-shadow:var(--shadow-hover);border-color:var(--line-strong)}
+
+/* Card 1: Attendance Watch Box */
+.att-watch-body{
+  flex:1;display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;gap:12px;
+}
+.watch-ic{color:#f59e0b;display:grid;place-items:center}
+.att-clock-lbl{font-size:11px;color:var(--muted);font-weight:500;text-align:right}
+.att-clock-val{
+  font-family:'JetBrains Mono',sans-serif;font-size:19px;font-weight:700;
+  color:var(--text);margin-top:2px;text-align:right;
+}
+.att-watch-foot{
+  border-top:1px solid var(--line);padding:9px 14px;text-align:center;
+}
+.att-watch-foot a{
+  display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--green);
+}
+.att-watch-foot a:hover{text-decoration:underline}
+
+/* 2x2 Quadrant Grid Cells matching Screenshot 1 */
+.q-2x2{
+  flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+}
+.q-cell{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:12px 8px;text-align:center;transition:background .12s;cursor:pointer;
+}
+.q-cell:hover{background:var(--soft-2)}
+.q-cell:nth-child(odd){border-right:1px solid var(--line)}
+.q-cell:nth-child(-n+2){border-bottom:1px solid var(--line)}
+.q-num{
+  font-size:19px;font-weight:600;color:var(--text);line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
+.q-lbl{font-size:11px;color:var(--muted);margin-top:4px;font-weight:500}
+
+/* Row 2: Two Equal Tabbed Panels matching Screenshot 2 */
+.mid-split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:1020px){.mid-split{grid-template-columns:1fr}}
+
+.panel-sec-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap;
+}
+.panel-sec-title{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:var(--text)}
+.panel-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);overflow:hidden;min-height:270px;display:flex;flex-direction:column;
+}
+.u-tabs{
+  display:flex;gap:18px;padding:0 18px;border-bottom:1px solid var(--line);overflow-x:auto;
+}
+.u-tab{
+  border:none;background:none;padding:12px 2px;font-size:13px;font-weight:600;
+  color:var(--text);border-bottom:2px solid transparent;white-space:nowrap;transition:.15s;
+}
+.u-tab span{color:var(--primary)}
+.u-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.panel-body{flex:1;padding:14px 18px;overflow-y:auto;max-height:310px}
+.panel-empty{
+  min-height:180px;display:grid;place-items:center;color:var(--muted);font-size:12.5px;
 }
 
-.tag{
-  font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;
-  background:var(--primary-soft);color:var(--primary);letter-spacing:.02em;
+/* Graphs Section matching Screenshot 2 bottom */
+.graphs-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;min-width:0}
+@media(max-width:1100px){.three{grid-template-columns:1fr}}
+.graph-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px;box-shadow:var(--shadow);min-width:0;
 }
-.tag.green{background:var(--green-soft);color:var(--green);border:1px solid rgba(16,185,129,.25)}
-.tag.warn{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(245,158,11,.25)}
-.tag.bad{background:var(--red-soft);color:var(--red);border:1px solid rgba(239,68,68,.25)}
-.tag.purple{background:var(--purple-soft);color:var(--purple);border:1px solid rgba(139,92,246,.25)}
-.back{display:none;border:none;background:var(--soft);width:36px;height:36px;border-radius:50%;color:var(--text);font-size:18px}
-.kebab{position:relative;order:2;flex-shrink:0}
-.kebab>button{width:36px;height:36px;border-radius:50%;border:none;background:none;color:var(--muted);font-size:20px;line-height:1}
-.kebab>button:hover{background:var(--soft);color:var(--text)}
-.menu{position:absolute;right:0;top:44px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-hover);min-width:190px;padding:8px;display:none;z-index:100;animation:pop .15s ease-out}
-.menu.open{display:block}
-.menu button{width:100%;text-align:left;border:none;background:none;padding:9px 12px;border-radius:10px;font-size:13px;color:var(--text);font-weight:500;transition:.12s}
-.menu button:hover{background:var(--soft);color:var(--primary)}
-.menu button.red{color:var(--red)}
+.graph-card h4{text-align:center;font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px}
 
-.dbody{padding:26px 28px 44px;display:flex;flex-direction:column;gap:22px;animation:fade .22s cubic-bezier(0.16, 1, 0.3, 1);min-width:0;max-width:100%;box-sizing:border-box}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.sec-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.sec-title h3{font-size:16px;font-weight:700;letter-spacing:-.01em}
-.sec-title small{color:var(--muted);font-size:12.5px;font-weight:500}
-
-/* Top 5 KPI Grid for Executive Analytics */
-.kpi-grid{
-  display:grid;grid-template-columns:repeat(5, 1fr);gap:14px;margin-bottom:8px;
-}
-.kpi-card{
-  background:var(--panel);border:1px solid var(--line);border-radius:18px;
-  padding:18px 20px;box-shadow:var(--shadow);
-  transition:all .22s cubic-bezier(0.16, 1, 0.3, 1);
-  display:flex;flex-direction:column;justify-content:space-between;
-}
-.kpi-card:hover{
-  transform:translateY(-3px);border-color:rgba(79,70,229,.35);box-shadow:var(--shadow-hover);
-}
-.kpi-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;gap:8px}
-.kpi-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);display:block}
-.kpi-val{
-  font-family:'JetBrains Mono','Plus Jakarta Sans',monospace;
-  font-size:clamp(22px, 2vw, 28px);font-weight:800;letter-spacing:-.02em;
-  color:var(--text);margin-top:4px;font-variant-numeric:tabular-nums;
-  display:flex;align-items:baseline;gap:4px;
-}
-.kpi-val small{font-size:13px;font-weight:500;color:var(--muted)}
-.kpi-val.green{color:var(--green)}
-.kpi-val.amber{color:var(--amber)}
-.kpi-val.cyan{color:#0284c7}
-[data-theme="dark"] .kpi-val.cyan{color:#38bdf8}
-.kpi-val.purple{color:var(--purple)}
-
-.kpi-icon-badge{
-  width:42px;height:42px;border-radius:12px;
-  display:grid;place-items:center;font-size:19px;
-  flex-shrink:0;transition:transform .2s;
-}
-.kpi-card:hover .kpi-icon-badge{transform:scale(1.08)}
-.kpi-icon-badge.indigo{background:var(--primary-soft);color:var(--primary)}
-.kpi-icon-badge.emerald{background:var(--green-soft);color:var(--green)}
-.kpi-icon-badge.amber{background:var(--amber-soft);color:var(--amber)}
-.kpi-icon-badge.cyan{background:var(--cyan-soft);color:var(--cyan)}
-.kpi-icon-badge.purple{background:var(--purple-soft);color:var(--purple)}
-
-.kpi-sub{
-  font-size:11.5px;color:var(--muted);font-weight:500;margin-top:6px;
-  display:flex;align-items:center;gap:6px;
-}
-
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}
-.stat{
-  border:1px solid var(--line);border-radius:16px;padding:16px 18px;
-  transition:all .2s cubic-bezier(0.16, 1, 0.3, 1);background:var(--panel);
-  display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--shadow);
-}
-.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);border-color:rgba(79,70,229,.35)}
-.stat .l{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.stat .v{
-  font-family:'JetBrains Mono','Plus Jakarta Sans',monospace;
-  font-size:22px;font-weight:800;color:var(--primary);margin-top:6px;letter-spacing:-.02em;
-}
-.stat .v small{font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
-.stat .v.good{color:var(--green)} .stat .v.bad{color:var(--red)} .stat .v.warn{color:var(--amber)} .stat .v.purple{color:var(--purple)}
-
-.box{
-  border:1px solid var(--line);border-radius:18px;padding:22px 24px;
-  background:var(--panel);box-shadow:var(--shadow);transition:all .2s ease;
-  min-width:0;max-width:100%;
-}
-.box:hover{box-shadow:var(--shadow-hover)}
-.box-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px;flex-wrap:wrap}
-.box-head h3{font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
-.empcode{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:6px}
-.empcode b{color:var(--accent);font-weight:700;letter-spacing:.5px}
-.copy{border:none;background:none;color:var(--muted);padding:4px;border-radius:6px;cursor:pointer}
-.copy:hover{background:var(--soft);color:var(--text)}
-
-.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
-.info div{background:var(--soft);padding:14px 16px;border-radius:14px;border:1px solid transparent;transition:all .15s}
-.info div:hover{border-color:var(--line);background:var(--panel)}
-.info .k{color:var(--muted);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
-.info .val{font-weight:600;font-size:14px;color:var(--text);word-break:break-word}
-.quick{display:flex;gap:10px;flex-wrap:wrap}
-
-.bars{display:flex;flex-direction:column;gap:12px}
-.bar-row{display:grid;grid-template-columns:120px 1fr 40px;align-items:center;gap:14px;font-size:13px;font-weight:600}
-.bar-track{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
-.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),#38bdf8);transition:width .7s cubic-bezier(0.16, 1, 0.3, 1)}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;min-width:0;width:100%}
-.two > *{min-width:0}
-.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;min-width:0;width:100%}
-.three > *{min-width:0}
-.mini{
-  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;
-  cursor:pointer;transition:all .15s;border:1px solid transparent;
-}
-.mini:hover{background:var(--soft);border-color:var(--line);transform:translateY(-1px)}
-.mini .avatar{width:38px;height:38px;font-size:14px}
-.mini .n{font-weight:700;font-size:13.5px}
-.mini .d{color:var(--muted);font-size:12px;margin-top:2px}
-
-/* Chart card & filter bar */
-.chart-card{
-  background:var(--soft) !important;border:1px solid var(--line) !important;
-  border-radius:16px !important;padding:16px 18px !important;box-shadow:none !important;
-  transition:all .2s ease;
-}
-.chart-card:hover{border-color:rgba(79,70,229,.3) !important;box-shadow:var(--shadow) !important}
 .chart-filter-bar{
-  display:flex;align-items:center;gap:10px;background:var(--soft);
-  padding:10px 14px;border-radius:14px;margin-bottom:18px;flex-wrap:wrap;min-width:0;
-  border:1px solid var(--line);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
 }
-.chart-filter-bar .custom-range{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
-.chart-filter-bar .custom-range input[type="date"]{width:145px;padding:7px 10px;font-size:12px;border-radius:8px}
+.chart-filter-bar .custom-range{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chart-filter-bar .custom-range input[type="date"]{width:132px;padding:5px 8px;font-size:12px;border-radius:7px}
 .filter-pill{
   border:1px solid var(--line);background:var(--panel);color:var(--muted);
-  padding:6px 14px;border-radius:9px;font-size:12.5px;font-weight:600;transition:.15s;
+  padding:5px 12px;border-radius:7px;font-size:12px;font-weight:600;transition:.14s;
 }
-.filter-pill:hover{color:var(--text);border-color:var(--primary)}
-.filter-pill.active{
-  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
-  color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(79,70,229,.3);
-}
+.filter-pill.active{background:var(--primary);color:#fff;border-color:transparent}
 
-/* Celebrations Widget */
-.event-item{
-  display:flex;align-items:center;gap:12px;padding:12px 14px;
-  border:1px solid var(--line);border-radius:14px;margin-bottom:8px;
-  background:var(--panel);transition:all .15s;
+/* Existing Employee Detail + Modals Styling Preserved */
+.dhead{
+  display:flex;align-items:center;gap:14px;padding:16px 24px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:rgba(var(--panel-rgb),.9);backdrop-filter:blur(16px);z-index:10;
 }
-.event-item:hover{border-color:var(--primary);transform:translateY(-1px)}
-.event-item:last-child{margin-bottom:0}
+.dhead .who{flex:1;min-width:0}
+.dhead h2{font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dhead .role{color:var(--muted);font-size:12.5px;margin-top:2px}
+.dhead-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;order:1;flex-wrap:wrap}
+.back{
+  display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--soft-2);
+  color:var(--text);padding:6px 12px;border-radius:9px;font-size:12.5px;font-weight:700;flex-shrink:0;
+}
+.back:hover{background:var(--soft);color:var(--primary);border-color:var(--primary)}
+
+/* Full-Width Modern Employees Directory Page */
+.emp-page{padding:20px 24px 64px;display:flex;flex-direction:column;gap:18px;animation:fade .2s ease}
+.emp-head-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;
+  box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.emp-head-card h2{font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.emp-head-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+.emp-head-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.emp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.emp-kpi{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 18px;box-shadow:var(--shadow);
+}
+.emp-kpi .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.emp-kpi .v{font-size:23px;font-weight:800;margin-top:6px;font-family:'JetBrains Mono',monospace}
+.emp-toolbar{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;
+}
+.emp-filter-row{display:grid;grid-template-columns:1.6fr repeat(3,minmax(0,1fr));gap:10px}
+.emp-bulk-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);font-weight:600}
+.emp-table-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;
+}
+.emp-table-wrap{width:100%;overflow-x:auto}
+.emp-table{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}
+.emp-table th{
+  text-align:left;padding:12px 14px;background:var(--soft-2);color:var(--muted);font-size:11px;
+  font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.emp-table td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.emp-table tbody tr{transition:background .12s;cursor:pointer}
+.emp-table tbody tr:hover{background:var(--soft-2)}
+.emp-table tbody tr:last-child td{border-bottom:none}
+.emp-user-cell{display:flex;align-items:center;gap:11px;min-width:0}
+.emp-code{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--primary);font-weight:700}
+.emp-row-acts{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.emp-mob-cards{display:none;flex-direction:column;gap:12px}
+.emp-mob-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:11px;
+}
+.emp-mob-top{display:flex;align-items:center;gap:11px}
+.emp-mob-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;background:var(--soft-2);padding:10px;border-radius:10px}
+.emp-mob-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media(max-width:1080px){
+  .emp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .emp-filter-row{grid-template-columns:1fr 1fr}
+}
+@media(max-width:768px){
+  .emp-page{padding:14px 12px 84px;gap:14px}
+  .emp-filter-row{grid-template-columns:1fr}
+  .emp-table-card{display:none}
+  .emp-mob-cards{display:flex}
+  .emp-head-acts .btn{flex:1 1 auto;justify-content:center}
+}
+.live-beacon-sm{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+.tag{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--primary-soft);color:var(--primary)}
+.tag.green{background:var(--green-soft);color:var(--green)}
+.tag.warn{background:var(--amber-soft);color:var(--amber)}
+.tag.bad{background:var(--red-soft);color:var(--red)}
+.tag.purple{background:var(--purple-soft);color:var(--purple)}
+.back{display:none;border:none;background:var(--soft);width:34px;height:34px;border-radius:50%;color:var(--text);font-size:18px}
+
+/* Crisp Kebab Dropdown */
+.kebab{position:relative;order:2;flex-shrink:0}
+.kebab>button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted);display:grid;place-items:center}
+.kebab>button:hover{background:var(--soft);color:var(--text)}
+.menu{
+  position:absolute;right:0;top:42px;background:rgba(var(--panel-rgb),.97);backdrop-filter:blur(18px);
+  border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 20px 44px -10px rgba(2,6,23,.25);
+  min-width:230px;padding:6px;display:none;z-index:100;animation:pop .14s ease-out;
+}
+.menu.open{display:block}
+.menu-sep{height:1px;background:var(--line);margin:5px 6px}
+.menu button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:none;background:none;padding:9px 11px;border-radius:8px;font-size:13px;color:var(--text);font-weight:600;white-space:nowrap}
+.menu button svg{width:15px;height:15px;flex-shrink:0;color:var(--muted)}
+.menu button:hover{background:var(--primary-soft);color:var(--primary)}
+.menu button:hover svg{color:var(--primary)}
+.menu button.red{color:var(--red)}
+.menu button.red svg{color:var(--red)}
+.menu button.red:hover{background:var(--red-soft)}
+
+.dbody{padding:22px 24px 44px;display:flex;flex-direction:column;gap:18px;min-width:0}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.sec-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.sec-title h3{font-size:15px;font-weight:700}
+.sec-title small{color:var(--muted);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel);box-shadow:var(--shadow)}
+.stat .l{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase}
+.stat .v{font-family:'JetBrains Mono',sans-serif;font-size:20px;font-weight:800;color:var(--primary);margin-top:4px}
+.stat .v.good{color:var(--green)} .stat .v.bad{color:var(--red)} .stat .v.warn{color:var(--amber)}
+.box{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--panel);box-shadow:var(--shadow);min-width:0}
+.box-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+.box-head h3{font-size:15px;font-weight:700}
+.empcode{color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.empcode b{color:var(--accent)}
+.copy{border:none;background:none;color:var(--muted);padding:4px;border-radius:6px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}
+.info div{background:var(--soft-2);padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
+.info .k{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:3px}
+.info .val{font-weight:600;font-size:13px;word-break:break-word}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.mini{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.mini:hover{background:var(--soft-2);border-color:var(--line)}
+.mini .n{font-weight:700;font-size:13px}
+.mini .d{color:var(--muted);font-size:11.5px}
+.event-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
 .event-meta{flex:1;min-width:0}
-.event-name{font-weight:700;font-size:13.5px}
-.event-sub{color:var(--muted);font-size:12px;margin-top:2px}
-.event-badge{padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
-.event-badge.today{background:var(--green-soft);color:var(--green);animation:pulse 1.5s infinite;border:1px solid rgba(16,185,129,.3)}
-.event-badge.soon{background:var(--primary-soft);color:var(--primary);border:1px solid rgba(79,70,229,.2)}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.event-name{font-weight:700;font-size:13px}
+.event-sub{color:var(--muted);font-size:11.5px}
+.event-badge{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--primary-soft);color:var(--primary)}
+.pending-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel);flex-wrap:wrap}
+.pending-info{display:flex;align-items:center;gap:10px;flex:1;min-width:200px}
+.pending-actions{display:flex;gap:6px}
 
-/* Pending Leaves Widget */
-.pending-card{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:14px 16px;border:1px solid var(--line);border-radius:14px;
-  margin-bottom:10px;background:var(--panel);flex-wrap:wrap;
-  transition:all .18s;
-}
-.pending-card:hover{border-color:rgba(79,70,229,.3);box-shadow:var(--shadow)}
-.pending-card:last-child{margin-bottom:0}
-.pending-info{display:flex;align-items:center;gap:12px;flex:1;min-width:220px}
-.pending-actions{display:flex;gap:8px}
-
-/* Modal */
-.overlay{
-  position:fixed;inset:0;background:rgba(10,15,25,.65);
-  display:none;align-items:center;justify-content:center;
-  padding:20px;z-index:100;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-}
+/* Modals */
+.overlay{position:fixed;inset:0;background:rgba(10,15,25,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:100;backdrop-filter:blur(6px)}
 .overlay.open{display:flex}
-.modal{
-  background:var(--panel);width:100%;max-width:680px;max-height:92vh;
-  overflow-y:auto;border-radius:20px;border:1px solid var(--line);
-  box-shadow:0 25px 60px rgba(0,0,0,.35);animation:pop .2s cubic-bezier(0.16, 1, 0.3, 1);
-}
+.modal{background:var(--panel);width:100%;max-width:680px;max-height:92vh;overflow-y:auto;border-radius:16px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.35)}
 @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-.m-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--line)}
-.m-head h3{font-size:18px;font-weight:800;letter-spacing:-.01em}
-.x{border:none;background:var(--soft);width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--text);cursor:pointer;display:grid;place-items:center}
-.x:hover{background:var(--line)}
-.m-body{padding:22px 24px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
-.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.m-head h3{font-size:17px;font-weight:800}
+.x{border:none;background:var(--soft);width:32px;height:32px;border-radius:50%;font-size:18px;color:var(--text);display:grid;place-items:center}
+.m-body{padding:20px 22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.field label{display:block;font-size:11.5px;font-weight:700;margin-bottom:5px;color:var(--muted);text-transform:uppercase}
 .field .err{color:var(--red);font-size:12px;margin-top:3px}
 .field.full{grid-column:1/-1}
-.m-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--line);background:var(--soft)}
-.formalert{background:var(--red-soft);color:var(--red);padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;display:none}
+.m-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line);background:var(--soft-2)}
+.formalert{background:var(--red-soft);color:var(--red);padding:10px 14px;border-radius:9px;font-size:13px;margin-bottom:12px;display:none}
 .formalert.show{display:block}
-
-/* Modal Tab Navigation */
-.m-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 20px;background:var(--soft);overflow-x:auto;-webkit-overflow-scrolling:touch}
-.m-tab{padding:12px 16px;border:none;background:none;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
-.m-tab:hover{color:var(--text)}
+.m-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 18px;background:var(--soft-2);overflow-x:auto}
+.m-tab{padding:11px 14px;border:none;background:none;font-size:12.5px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
 .m-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
 .m-pane{display:none}
 .m-pane.active{display:block}
-
-/* Documents Grid */
-.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}
-.doc-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft);display:flex;align-items:center;gap:12px}
-.doc-icon{width:36px;height:36px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+.doc-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft-2);display:flex;align-items:center;gap:10px}
+.doc-icon{width:34px;height:34px;border-radius:8px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:16px}
 .doc-body{flex:1;min-width:0}
-.doc-name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.doc-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.doc-name{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-sub{font-size:11px;color:var(--muted)}
 .doc-actions{display:flex;gap:4px}
-
-/* Status Badges */
-.tag.active{background:var(--green-soft);color:var(--green)}
-.tag.probation{background:var(--purple-soft);color:var(--purple)}
-.tag.resigned{background:var(--amber-soft);color:var(--amber)}
-.tag.terminated{background:var(--red-soft);color:var(--red)}
-
-/* Confirm modal */
 #cOverlay{z-index:150}
-.confirm{max-width:400px;text-align:center;padding:30px 28px 24px}
-.c-icon{width:64px;height:64px;border-radius:50%;background:var(--red-soft);color:var(--red);display:grid;place-items:center;margin:0 auto 16px;font-size:30px}
-.confirm h3{font-size:20px;font-weight:800;margin-bottom:8px}
-.confirm p{color:var(--muted);font-size:13.5px;line-height:1.55;margin-bottom:24px}
-.confirm p b{color:var(--text)}
-.c-actions{display:flex;gap:12px}
-.c-actions .btn{flex:1;justify-content:center;padding:11px 16px;font-size:14px}
-.btn.solid-red{background:linear-gradient(135deg,#ef4444,#dc2626);border-color:transparent;color:#fff}
-.btn.solid-red:hover{filter:brightness(1.08);background:var(--red)}
-
-#toast{
-  position:fixed;right:22px;bottom:22px;padding:12px 20px;border-radius:12px;
-  color:#fff;font-size:13.5px;font-weight:600;opacity:0;transform:translateY(10px);
-  transition:.25s cubic-bezier(0.16, 1, 0.3, 1);z-index:200;pointer-events:none;
-  box-shadow:0 8px 24px rgba(0,0,0,.2);
-}
+.confirm{max-width:400px;text-align:center;padding:28px 24px 22px}
+.c-icon{width:60px;height:60px;border-radius:50%;background:var(--red-soft);color:var(--red);display:grid;place-items:center;margin:0 auto 14px;font-size:28px}
+.confirm h3{font-size:19px;font-weight:800;margin-bottom:8px}
+.confirm p{color:var(--muted);font-size:13px;margin-bottom:20px}
+.c-actions{display:flex;gap:10px}
+.c-actions .btn{flex:1;justify-content:center}
+.btn.solid-red{background:var(--red);border-color:transparent;color:#fff}
+#toast{position:fixed;right:22px;bottom:22px;padding:11px 18px;border-radius:10px;color:#fff;font-size:13px;font-weight:600;opacity:0;transform:translateY(10px);transition:.22s;z-index:200;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 #toast.show{opacity:1;transform:none}
-#toast.ok{background:linear-gradient(135deg,#10b981,#059669)}
-#toast.bad{background:linear-gradient(135deg,#ef4444,#dc2626)}
-.skeleton{height:62px;border-radius:14px;margin:6px 0;background:linear-gradient(90deg,var(--soft) 25%,var(--line) 50%,var(--soft) 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+#toast.ok{background:var(--green)}
+#toast.bad{background:var(--red)}
+.skeleton{height:58px;border-radius:11px;margin:5px 0;background:linear-gradient(90deg,var(--soft) 25%,var(--line) 50%,var(--soft) 75%);background-size:200% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-200% 0}}
-kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:11px;font-family:inherit;font-weight:600;color:var(--muted)}
+kbd{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:11px;font-weight:600;color:var(--muted)}
 
-/* ==================== MOBILE RESPONSIVE ==================== */
-@media(max-width:1380px){
-  .kpi-grid{grid-template-columns:repeat(3, 1fr)}
+
+/* Notification Center Popover */
+.notif-wrap{position:relative}
+.notif-pop{
+  position:absolute;right:0;top:46px;width:370px;max-width:calc(100vw - 24px);
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 20px 48px rgba(15,23,42,.22);display:none;flex-direction:column;
+  z-index:125;animation:pop .14s ease-out;overflow:hidden;
 }
-
-@media(max-width:1100px){
-  .app{grid-template-columns:64px 340px 1fr}
-  .kpi-grid{grid-template-columns:repeat(2, 1fr)}
+.notif-pop.open{display:flex}
+.notif-head{
+  padding:13px 16px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
+.notif-head h4{font-size:14px;font-weight:800;display:flex;align-items:center;gap:7px}
+.notif-tabs{
+  display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);
+  background:var(--soft-2);overflow-x:auto;scrollbar-width:none;
+}
+.notif-tabs::-webkit-scrollbar{display:none}
+.notif-tab{
+  padding:4px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);color:var(--muted);font-size:11.5px;font-weight:700;
+  white-space:nowrap;cursor:pointer;transition:.14s;
+}
+.notif-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.notif-list{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px}
+.notif-row{
+  display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border-radius:10px;
+  transition:.12s;cursor:pointer;border-bottom:1px solid transparent;text-decoration:none;color:inherit;
+}
+.notif-row:hover{background:var(--soft-2)}
+.notif-row.unread{background:var(--primary-soft)}
+.notif-ic{
+  width:32px;height:32px;border-radius:9px;background:var(--soft);
+  display:grid;place-items:center;font-size:15px;flex-shrink:0;
+}
+.notif-body{flex:1;min-width:0}
+.notif-title{font-size:12.5px;font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.notif-msg{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4;word-break:break-word}
+.notif-time{font-size:10.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px}
+.notif-dot{width:7px;height:7px;border-radius:50%;background:var(--primary);flex-shrink:0}
 
+/* Dedicated Settings Workspace Page */
+.set-shell{max-width:1060px;margin:0 auto;padding:24px 24px 90px;display:flex;flex-direction:column;gap:20px;animation:fade .18s ease}
+.set-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.set-top h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.set-top p{font-size:13px;color:var(--muted);margin-top:3px}
+.set-kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.set-kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.set-kpi .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.set-kpi .v{font-size:19px;font-weight:800;margin-top:4px}
+.set-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);padding-bottom:0;overflow-x:auto;scrollbar-width:none}
+.set-tabs::-webkit-scrollbar{display:none}
+.set-tab{
+  padding:10px 16px;border:none;background:none;color:var(--muted);
+  font-size:13px;font-weight:700;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;
+}
+.set-tab:hover{color:var(--text)}
+.set-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.set-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.set-card.full{grid-column:1 / -1}
+.set-card h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px}
+.set-sub{font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:-6px}
+.set-code-hero{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+}
+.set-code-val{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:800;color:var(--primary);letter-spacing:.04em}
+.set-copy-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.set-copy-row input{flex:1;min-width:180px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--bg)}
+.set-foot-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding-top:6px}
 @media(max-width:860px){
-  body{overflow:auto}
-  .app{display:block;height:auto;min-height:100vh}
-
-  /* Sticky Top Horizontal Navigation on Mobile */
-  .side{
-    flex-direction:row;
-    height:58px;
-    width:100%;
-    padding:0 12px;
-    justify-content:flex-start;
-    align-items:center;
-    position:sticky;
-    top:0;
-    z-index:50;
-    border-right:none;
-    border-bottom:1px solid var(--line);
-    background:rgba(var(--panel-rgb),.92);
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-    gap:8px;
-    overflow-x:auto;
-    overflow-y:hidden;
-    -webkit-overflow-scrolling:touch;
-    scrollbar-width:none;
-    box-sizing:border-box;
-    white-space:nowrap;
-  }
-  .side::-webkit-scrollbar{display:none}
-  .side .logo, .side .nav, .side button{flex-shrink:0}
-  .side .spacer{display:none}
-  .logo{margin:0 6px 0 0;width:36px;height:36px;font-size:17px;border-radius:10px}
-  .nav{width:40px;height:40px;border-radius:10px}
-  .nav svg{width:20px;height:20px}
-  .nav[data-tip]:hover::after{display:none}
-
-  .list-panel{height:auto;border-right:none;min-height:calc(100vh - 58px);width:100%;max-width:100%}
-  .detail{position:fixed;inset:58px 0 0 0;z-index:45;transform:translateX(100%);transition:.25s cubic-bezier(.2,.8,.2,1);background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%}
-  .app.show-detail .detail{transform:translateX(0)}
-  .back{display:grid;place-items:center}
-  
-  .grid{grid-template-columns:1fr}
-  .dbody{padding:20px 16px 40px}
-  .dhead{
-    padding:12px 16px;
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:10px 12px;
-  }
-  .dhead .back{
-    display:grid;
-    place-items:center;
-    width:36px;
-    height:36px;
-    border-radius:50%;
-    background:var(--soft);
-    border:none;
-    font-size:20px;
-    color:var(--text);
-    flex-shrink:0;
-  }
-  .dhead .avatar.lg{
-    width:50px;
-    height:50px;
-    font-size:18px;
-    flex-shrink:0;
-  }
-  .dhead .who{
-    flex:1;
-    min-width:0;
-  }
-  .dhead .who h2{
-    font-size:17px;
-    font-weight:800;
-    display:flex;
-    align-items:center;
-    gap:6px;
-    flex-wrap:wrap;
-    line-height:1.25;
-    margin-bottom:2px;
-    word-break:break-word;
-  }
-  .dhead .who .role{
-    font-size:12px;
-    color:var(--muted);
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .dhead .kebab{
-    flex-shrink:0;
-    order:1;
-    margin-left:auto;
-    position:relative;
-  }
-  .dhead .kebab>button{
-    width:36px;
-    height:36px;
-    border-radius:50%;
-    background:var(--soft);
-    border:none;
-    display:grid;
-    place-items:center;
-    font-size:20px;
-    color:var(--muted);
-  }
-  .dhead .kebab>button:hover{
-    color:var(--text);
-  }
-  .dhead-actions{
-    order:2;
-    width:100%;
-    display:flex;
-    gap:8px;
-    margin-top:4px;
-  }
-  .dhead-actions>*{
-    flex:1;
-    justify-content:center;
-    text-align:center;
-    padding:8px 10px;
-    font-size:13px;
-    border-radius:9px;
-    font-weight:600;
-    white-space:nowrap;
-  }
-  .two, .three{grid-template-columns:1fr;gap:14px}
-  .cards{grid-template-columns:repeat(2, 1fr);gap:10px}
-  .kpi-grid{grid-template-columns:repeat(2, 1fr);gap:10px}
-  .stat{padding:12px 14px}
-  .stat .v{font-size:20px}
-
-  .chart-filter-bar{flex-direction:column;align-items:stretch;gap:8px}
-  .chart-filter-bar .custom-range{width:100%;display:flex;align-items:center;gap:6px}
-  .chart-filter-bar .custom-range input[type="date"]{flex:1;min-width:0;width:auto}
-
-  .pending-card{flex-direction:column;align-items:stretch}
-  .pending-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
-  .pending-actions .btn{width:100%}
-
-  .m-tabs{padding:0 12px;scrollbar-width:none}
-  .m-tabs::-webkit-scrollbar{display:none}
-  .m-tab{flex-shrink:0;padding:10px 12px;font-size:12.5px}
+  .set-shell{padding:14px 12px 92px;gap:14px}
+  .set-kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set-grid{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .notif-pop{position:fixed;left:10px;right:10px;top:60px;width:auto;max-width:none}
 }
 
-@media(max-width:480px){
-  .overlay{padding:10px}
-  .modal{border-radius:16px;max-height:96vh}
-  .m-head{padding:16px 18px}
-  .m-body{padding:18px 16px}
-  .m-foot{padding:12px 16px;flex-direction:column-reverse;gap:8px}
-  .m-foot .btn{width:100%;justify-content:center}
-  .cards{grid-template-columns:repeat(2, 1fr);gap:8px}
-  .kpi-grid{grid-template-columns:1fr;gap:10px}
-  .two, .three{grid-template-columns:1fr;gap:10px}
-  .stat{padding:12px 14px}
-  .stat .v{font-size:18px}
-  .selrow{padding:10px 14px}
-  .lp-top{padding:16px 14px 10px}
-  .lp-title h1{font-size:20px}
-  .filters{grid-template-columns:1fr;gap:6px}
-  .menu{min-width:160px;max-width:calc(100vw - 28px)}
+@media(max-width:900px){
+  html,body{height:auto;min-height:100%;overflow-y:auto;overflow-x:hidden}
+  .app,.app.dir-mode,.app.sb-collapsed,.app.sb-collapsed.dir-mode{display:block;height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+  .app:not(.dir-mode) .list-panel{display:none !important}
+  .main-col{min-height:100vh;min-height:100dvh;height:auto;overflow:visible}
+  .side{position:fixed;left:0;top:0;bottom:0;width:256px;max-width:82vw;transform:translateX(-104%);will-change:transform;transition:transform .24s cubic-bezier(.16,1,.3,1);z-index:88;box-shadow:14px 0 36px rgba(15,23,42,.22)}
+  .app.mob-side .side{transform:translateX(0)}
+  .app.mob-side::after{content:'';position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:75}
+  .sb-collapse-btn{display:none}
+  .mob-menu-btn{display:grid;place-items:center;min-height:36px}
+  .app.dir-mode .list-panel{display:flex;position:fixed;inset:56px 0 0 0;z-index:42;width:100%}
+  .app.dir-mode.show-detail .list-panel{display:none}
+  .app.dir-mode .detail{position:fixed;inset:56px 0 0 0;z-index:45;display:none;background:var(--bg);overflow-y:auto}
+  .app.dir-mode.show-detail .detail{display:block}
+  .back{display:grid;place-items:center}
+  .topbar{padding:0 12px;height:56px;position:sticky;top:0;z-index:30}
+  .tb-select{display:none}
+  .ov-wrap{padding:14px 12px 84px;gap:14px}
+}
+@media(max-width:640px){
+  .tb-title{font-size:15.5px}
+  .ws-code-chip{font-size:10px;padding:2px 7px}
+  .tb-right{gap:8px}
+  .grid,.two{grid-template-columns:1fr}
+  .att-watch-body{padding:14px 16px}
+  .hero,.profile-actions,.head-actions{flex-wrap:wrap;gap:8px}
+  .detail{padding-bottom:84px}
 }
 </style>
 </head>
 <body>
 <div class="app" id="app">
-  <aside class="side">
-    <div class="logo">E</div>
-    <a class="nav active" data-tip="Dashboard" href="/dashboard" aria-label="Dashboard">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-    </a>
-    <a class="nav" data-tip="Attendance" href="/attendance" aria-label="Attendance">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
-    </a>
-    <a class="nav" data-tip="Leaves" href="/leaves" aria-label="Leaves">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="12" cy="16" r="2"/></svg>
-    </a>
-    <a class="nav" data-tip="Payroll" href="/payroll" aria-label="Payroll">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-    </a>
-    <a class="nav" data-tip="Org Chart" href="/org-chart" aria-label="Org Chart">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M5 17v-2a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2"/></svg>
-    </a>
-    <a class="nav" data-tip="Employee Report" href="/report" aria-label="Report">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
-    </a>
-    <a class="nav" data-tip="Team Hub (Chat, Kudos & Meetings)" href="/engage" aria-label="Team Hub">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    </a>
-    <a class="nav" data-tip="Operations (Tasks, OKRs, Expenses, Assets)" href="/operations" aria-label="Operations Suite">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-    </a>
-    <a class="nav" data-tip="HR Suite (ATS, Checklists, Policies, Tickets, Audit)" href="/hr-suite" aria-label="HR Suite">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-    </a>
-    <a class="nav" data-tip="Employee Portal" href="/portal" aria-label="Portal">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    </a>
-    <a class="nav" id="navSaasAdmin" data-tip="SaaS Super Admin" href="/saas-admin" aria-label="SaaS Console" style="display:none;color:var(--primary)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-    </a>
-    <button class="nav" id="navCompanySettings" data-tip="Company Settings" onclick="openCompanySettings()" aria-label="Company Settings" style="display:none">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
-    <div class="spacer"></div>
-    <button class="nav" id="themeBtn" data-tip="Dark / Light mode" title="Toggle theme" aria-label="Theme">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-    </button>
-    <a class="nav" data-tip="Sign Out" href="/logout" aria-label="Logout" style="color:var(--red)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-    </a>
+  <!-- Full Left Enterprise Sidebar -->
+  <aside class="side" id="mainSidebar">
+    <div class="sb-profile">
+      <div class="logo" id="sbAvatar">W</div>
+      <div class="sb-user-meta">
+        <div class="sb-user-name" id="sbUserName">Workspace</div>
+        <div class="sb-user-role" id="sbRoleLabel">Admin</div>
+      </div>
+      <button type="button" class="sb-collapse-btn" id="sidebarToggleBtn" onclick="toggleSidebarCollapse()" title="Collapse / Expand Sidebar">‹</button>
+    </div>
+
+    <nav class="sb-nav">
+      <button type="button" class="nav active" id="navDashboardBtn" data-tip="Dashboard" onclick="switchDashboardMode('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="10 14 14 10 15.5 8.5 14 14 8.5 15.5 10 14"/></svg>
+        <span class="nav-txt">Dashboard</span>
+      </button>
+      <div class="sb-group" id="sbEmpGroup">
+        <button type="button" class="nav" id="navEmployeesBtn" data-tip="Employees Menu" onclick="toggleEmpSubmenu()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="nav-txt">Employees</span>
+          <span class="nav-caret">▾</span>
+        </button>
+        <div class="sb-sub" id="sbEmpSub">
+          <button type="button" class="sb-sub-item" id="navEmpListBtn" onclick="switchDashboardMode('employees')">All Employees</button>
+          <a class="sb-sub-item" href="/employees/add">Add Employee</a>
+        </div>
+      </div>
+      <a class="nav" data-tip="Attendance" href="/attendance">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+        <span class="nav-txt">Attendance</span>
+      </a>
+      <a class="nav" data-tip="Leaves" href="/leaves">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
+        <span class="nav-txt">Leaves</span>
+      </a>
+      <a class="nav" data-tip="Payroll" href="/payroll">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <span class="nav-txt">Payroll</span>
+      </a>
+      <a class="nav" data-tip="Operations (Tasks, Expenses, Assets)" href="/operations">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="nav-txt">Operations</span>
+        <span class="nav-caret">▾</span>
+      </a>
+      <a class="nav" data-tip="HR Suite (ATS, Letters, Audit)" href="/hr-suite">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <span class="nav-txt">HR Suite</span>
+        <span class="nav-caret">▾</span>
+      </a>
+      <a class="nav" data-tip="Org Chart" href="/org-chart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M5 17v-2a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2"/></svg>
+        <span class="nav-txt">Org Chart</span>
+      </a>
+      <a class="nav" data-tip="Team Hub (Chat & Meetings)" href="/engage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="nav-txt">Team Hub</span>
+      </a>
+      <a class="nav" id="sbCareersLink" data-tip="Public Careers Portal" href="/careers" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span class="nav-txt">Careers Portal</span>
+      </a>
+      <a class="nav" data-tip="Reports" href="/report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span class="nav-txt">Reports</span>
+      </a>
+      <a class="nav" data-tip="Company Profile & Branding" href="/company-profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg>
+        <span class="nav-txt">Company Profile</span>
+      </a>
+      <a class="nav" data-tip="Employee Self-Service Portal" href="/portal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="nav-txt">ESS Portal</span>
+      </a>
+      <a class="nav" id="navSaasAdmin" data-tip="SaaS Super Admin" href="/saas-admin" style="display:none;color:var(--primary)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span class="nav-txt">SaaS Admin</span>
+      </a>
+    </nav>
+
+    <div class="sb-foot">
+      <a class="nav" id="navCompanySettings" data-tip="Auth & Settings" href="/auth-settings" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="nav-txt">Settings</span>
+      </a>
+      <button type="button" class="nav" id="themeBtn" data-tip="Dark / Light Mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span class="nav-txt">Theme</span>
+      </button>
+    </div>
   </aside>
 
+  <!-- Employee Directory List Panel (active in Employees mode) -->
   <section class="list-panel">
     <div class="lp-top">
       <div class="crumb"><span id="wsCompanyCrumb">Company</span> &nbsp;›&nbsp; <b>Employees</b></div>
@@ -717,7 +752,7 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
         </div>
       </div>
       <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input id="search" placeholder="Search name, ID, email..." autocomplete="off" />
         <span class="search-kbd"><kbd>/</kbd></span>
       </div>
@@ -752,7 +787,75 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
     <div class="list" id="list"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   </section>
 
-  <section class="detail" id="detail"></section>
+  <!-- Main Workspace Column (Topbar + Scrollable Dashboard/Detail) -->
+  <div class="main-col">
+    <header class="topbar">
+      <div class="tb-left">
+        <button type="button" class="mob-menu-btn" onclick="document.getElementById('app').classList.toggle('mob-side')">☰</button>
+        <div class="tb-title" id="wsTopTitle">WorkPulse Workspace</div>
+        <span class="ws-code-chip" id="wsCodePill" title="Click to copy Company Code" onclick="copyTopWsCode()">—</span>
+      </div>
+      <div class="tb-right">
+        <select id="topDeptFilter" class="tb-select" onchange="onTopDeptChange(this.value)">
+          <option value="">All Departments</option>
+          <option>IT</option><option>HR</option><option>Finance</option><option>Sales</option><option>Marketing</option><option>Operations</option>
+        </select>
+        <div class="notif-wrap">
+          <button type="button" class="bell-btn" id="bellBtn" title="Activity &amp; Approval Notifications" onclick="toggleNotifPop(event)">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="bell-dot" id="bellBadge">0</span>
+          </button>
+          <div class="notif-pop" id="notifPop">
+            <div class="notif-head">
+              <h4>🔔 Notifications <span class="pill" id="notifUnreadPill" style="display:none">0 new</span></h4>
+              <button type="button" class="btn sm" onclick="markAllNotificationsRead()">Mark all read</button>
+            </div>
+            <div class="notif-tabs" id="notifTabs">
+              <button type="button" class="notif-tab active" onclick="setNotifFilter('all', this)">All Activity</button>
+              <button type="button" class="notif-tab" onclick="setNotifFilter('attendance', this)">Attendance</button>
+              <button type="button" class="notif-tab" onclick="setNotifFilter('approvals', this)">Approvals</button>
+              <button type="button" class="notif-tab" onclick="setNotifFilter('hr_ops', this)">HR &amp; Payroll</button>
+            </div>
+            <div class="notif-list" id="notifFeed">
+              <div style="text-align:center;padding:24px;color:var(--muted);font-size:12.5px">Loading activity feed...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Profile Menu Dropdown matching Screenshot 3 -->
+        <div class="prof-wrap">
+          <button type="button" class="prof-btn" id="profMenuBtn" onclick="toggleProfMenu(event)" title="Account Menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
+            <span style="font-size:10px;color:var(--text)">▾</span>
+          </button>
+          <div class="prof-pop" id="profPopMenu">
+            <a href="/portal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
+              <span>My Profile</span>
+            </a>
+            <a href="/company-profile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg>
+              <span>Company Profile</span>
+            </a>
+            <a href="/auth-settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Auth &amp; Settings</span>
+            </a>
+            <a id="profCareersLink" href="/careers" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+              <span>Careers Portal</span>
+            </a>
+            <a href="/logout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span>Logout</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="detail" id="detail"></section>
+  </div>
 </div>
 
 <!-- Add / Edit Employee Full Profile Modal -->
@@ -1016,90 +1119,6 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
   </div>
 </div>
 
-<!-- Company Settings Modal (Admin Only) -->
-<div class="overlay" id="companySettingsOverlay">
-  <div class="modal" style="max-width:540px">
-    <div class="m-head">
-      <h3>⚙️ Company Workspace Settings</h3>
-      <button class="x" onclick="closeCompanySettings()">×</button>
-    </div>
-    <form id="companySettingsForm" onsubmit="saveCompanySettings(event)">
-      <div class="m-body" style="display:flex;flex-direction:column;gap:14px">
-        <div class="formalert" id="csAlert"></div>
-
-        <!-- Workspace Code & Employee Invite Card -->
-        <div style="background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <div>
-              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Company Workspace Code</div>
-              <div id="csCodeDisplay" style="font-size:20px;font-weight:800;font-family:ui-monospace,Consolas,monospace;color:var(--primary);margin-top:2px">—</div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn sm" onclick="copyCompanyCode()">📋 Copy Code</button>
-              <button type="button" class="btn primary sm" onclick="copyEmployeeInviteLink()">🔗 Copy Invite Link</button>
-            </div>
-          </div>
-          <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45">
-            Naye employees aur HR login page par ye <strong>Company Code</strong> daalenge ya aapke <strong>Invite Link</strong> se login karenge, toh unhe aapki company ka naam verify hokar dikhega aur account isi company mein banega.
-          </div>
-          <div style="margin-top:8px">
-            <input type="text" id="csInviteUrl" readonly onclick="this.select()" style="width:100%;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-family:ui-monospace,Consolas,monospace" />
-          </div>
-        </div>
-
-        <!-- Stats Summary -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px" id="csStatsGrid">
-          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
-            <div style="font-size:11px;color:var(--muted);font-weight:600">Plan</div>
-            <div id="csPlan" style="font-size:14px;font-weight:800;color:var(--primary);margin-top:2px">—</div>
-          </div>
-          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
-            <div style="font-size:11px;color:var(--muted);font-weight:600">Status</div>
-            <div id="csStatus" style="font-size:14px;font-weight:800;color:var(--green);margin-top:2px">—</div>
-          </div>
-          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
-            <div style="font-size:11px;color:var(--muted);font-weight:600">Employees</div>
-            <div id="csEmpCount" style="font-size:14px;font-weight:800;margin-top:2px">0</div>
-          </div>
-          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
-            <div style="font-size:11px;color:var(--muted);font-weight:600">Users (HR/Admin)</div>
-            <div id="csUserCount" style="font-size:14px;font-weight:800;margin-top:2px">0</div>
-          </div>
-        </div>
-
-        <div class="grid">
-          <div class="field">
-            <label>Company Name *</label>
-            <input type="text" id="csName" required minlength="2" placeholder="e.g. Acme Tech Pvt Ltd" />
-          </div>
-          <div class="field">
-            <label>Industry</label>
-            <input type="text" id="csIndustry" placeholder="e.g. Technology" />
-          </div>
-        </div>
-
-        <!-- Custom Company Branding Logo -->
-        <div style="display:flex;align-items:center;gap:14px;padding:12px;border:1px dashed var(--line);border-radius:12px;background:var(--bg)">
-          <div id="csLogoBox" style="width:48px;height:48px;border-radius:11px;background:var(--soft);display:grid;place-items:center;overflow:hidden;font-size:20px;flex-shrink:0">🏢</div>
-          <div style="flex:1;min-width:0">
-            <div style="font-size:12.5px;font-weight:700">Custom Company Logo</div>
-            <div style="font-size:11px;color:var(--muted)">Shown on Sidebar, Employee Portal &amp; Workspace header</div>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <input type="file" id="csLogoFile" accept="image/*" style="display:none" onchange="handleCompanyLogoSelect(this)" />
-            <button type="button" class="btn sm" onclick="document.getElementById('csLogoFile').click()">Upload</button>
-            <button type="button" class="btn sm bad" id="csLogoRemoveBtn" style="display:none" onclick="removeCompanyLogo()">Remove</button>
-          </div>
-        </div>
-      </div>
-      <div class="m-foot">
-        <button type="button" class="btn" onclick="closeCompanySettings()">Close</button>
-        <button type="submit" class="btn primary" id="csSaveBtn">Save Company Settings</button>
-      </div>
-    </form>
-  </div>
-</div>
-
 <!-- Confirm modal -->
 <div class="overlay" id="cOverlay">
   <div class="modal confirm" role="alertdialog" aria-modal="true" aria-labelledby="cTitle">
@@ -1219,13 +1238,15 @@ let chartEndDate = '';
 
 async function load(keepSel = true) {
   try {
-    const { employees } = await api('/api/employees');
-    all = employees;
+    const data = await api('/api/employees');
+    all = Array.isArray(data?.employees) ? data.employees : [];
     if (!keepSel || !all.some(e => e.id === selectedId)) selectedId = null;
     checked = new Set([...checked].filter(id => all.some(e => e.id === id)));
     renderList(); renderDetail();
   } catch (err) {
     $('#list').innerHTML = `<div class="empty">${esc(err.message)}<br><br><button class="btn sm" onclick="load()">Retry</button></div>`;
+    if (dashboardMode === 'employees' && !selectedId) renderEmployeesPage($('#detail'));
+    else if (dashboardMode === 'overview' && !selectedId) renderOverview();
   }
 }
 
@@ -1267,8 +1288,9 @@ function renderList() {
       </div>
       <div class="go">›</div>
     </div>`).join('')
-    : `<div class="empty">${all.length ? 'No employees match your search.' : 'No employees yet.<br><br><button class="btn primary sm" onclick="openForm()">+ Add first employee</button>'}</div>`;
+    : `<div class="empty">${all.length ? 'No employees match your search.' : 'No employees yet.<br><br><a class="btn primary sm" href="/employees/add">+ Add first employee</a>'}</div>`;
   syncSel(rows);
+  if (dashboardMode === 'employees' && !selectedId) renderEmployeesPage($('#detail'));
 }
 
 function syncSel(rows = visible()) {
@@ -1323,7 +1345,10 @@ $('#pdfBtn').addEventListener('click', () => {
 /* ---------- Employee Profile Detail ---------- */
 function renderDetail() {
   const el = $('#detail'), e = all.find(x => x.id === selectedId);
-  if (!e) return renderOverview(el);
+  if (!e) {
+    if (dashboardMode === 'employees') return renderEmployeesPage(el);
+    return renderOverview(el);
+  }
 
   const deptList = all.filter(x => x.department === e.department);
   const deptAvg = deptList.reduce((s, x) => s + Number(x.salary), 0) / (deptList.length || 1);
@@ -1333,24 +1358,47 @@ function renderDetail() {
   el.scrollTop = 0;
   el.innerHTML = `
   <div class="dhead">
-    <button class="back" id="backBtn" aria-label="Back">‹</button>
+    <button type="button" class="back" id="backBtn" aria-label="Back to Employees">← All Employees</button>
     ${avatar(e, true, true)}
     <div class="who">
       <h2>${esc(e.full_name)} <span class="tag ${e.status === 'Active' ? 'green' : 'bad'}">${esc(e.status || 'Active')}</span></h2>
       <div class="role">${esc(e.designation)} · ${esc(e.department)}</div>
     </div>
     <div class="kebab">
-      <button id="kebabBtn" aria-label="More" title="More options">⋮</button>
+      <button id="kebabBtn" aria-label="More options" title="More options">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+      </button>
       <div class="menu" id="menu">
-        <button data-act="edit">✏️ Edit details</button>
-        <button data-act="photo">📷 Change profile photo</button>
-        <button data-act="copyMail">✉️ Copy email</button>
-        <button data-act="copyPhone">📞 Copy phone</button>
-        <button data-act="close">✕ Close profile</button>
-        <button data-act="del" class="red">🗑️ Delete employee</button>
+        <button data-act="edit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Edit details</span>
+        </button>
+        <button data-act="photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span>Change profile photo</span>
+        </button>
+        <div class="menu-sep"></div>
+        <button data-act="copyMail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span>Copy email</span>
+        </button>
+        <button data-act="copyPhone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Copy phone</span>
+        </button>
+        <div class="menu-sep"></div>
+        <button data-act="close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          <span>Close profile</span>
+        </button>
+        <button data-act="del" class="red">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span>Delete employee</span>
+        </button>
       </div>
     </div>
     <div class="dhead-actions">
+      <button class="btn sm" style="background:#dcfce7;color:#15803d;border-color:#86efac" onclick="openEmployeeWhatsApp(${e.id})" title="Message employee on WhatsApp">💬 WhatsApp</button>
       <button class="btn sm" onclick="triggerDirectAvatar(${e.id})" title="Update photo">📷 Photo</button>
       <button class="btn outline-accent sm" id="editTop">✎ Edit</button>
     </div>
@@ -1647,216 +1695,612 @@ async function emailEmpSlip(empId) {
   }
 }
 
-/* ---------- Enhanced Company Overview & Analytics ---------- */
-function renderOverview(el) {
-  const total = all.length, sum = all.reduce((s, e) => s + Number(e.salary), 0);
-  const byDept = {}; all.forEach(e => byDept[e.department] = (byDept[e.department] || 0) + 1);
-  const depts = Object.entries(byDept).sort((a, b) => b[1] - a[1]), max = depts[0] ? depts[0][1] : 1;
-  const recent = [...all].sort((a, b) => b.id - a.id).slice(0, 5);
-  const top = [...all].sort((a, b) => b.salary - a.salary).slice(0, 5);
-  const mini = e => `<div class="mini" data-pick="${e.id}">${avatar(e)}<div><div class="n">${esc(e.full_name)}</div><div class="d">${esc(e.designation)} · ${money(e.salary)}</div></div></div>`;
+/* ---------- Enterprise UI Mode & Clock Controls ---------- */
+let dashboardMode = 'overview';
+let clockTimer = null;
+
+function toggleSidebarCollapse() {
+  const app = $('#app');
+  app.classList.toggle('sb-collapsed');
+  try { localStorage.setItem('wp_sb_collapsed', app.classList.contains('sb-collapsed') ? '1' : '0'); } catch (_) {}
+}
+try { if (localStorage.getItem('wp_sb_collapsed') === '1') $('#app')?.classList.add('sb-collapsed'); } catch (_) {}
+
+function toggleProfMenu(ev) {
+  ev?.stopPropagation();
+  $('#profPopMenu')?.classList.toggle('open');
+}
+
+function closeProfMenu() {
+  $('#profPopMenu')?.classList.remove('open');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.prof-wrap')) closeProfMenu();
+  if (!e.target.closest('.notif-wrap')) $('#notifPop')?.classList.remove('open');
+});
+
+function copyTopWsCode() {
+  const code = $('#wsCodePill')?.textContent?.trim();
+  if (!code || code === '—') return;
+  navigator.clipboard?.writeText(code);
+  toast(`Copied Company Code: ${code}`);
+}
+
+function onTopDeptChange(val) {
+  const df = $('#deptFilter');
+  if (df) df.value = val;
+  renderList();
+  if (!selectedId) renderOverview();
+}
+
+function toggleEmpSubmenu() {
+  const appEl = $('#app');
+  const grp = $('#sbEmpGroup');
+  if (!grp) return;
+  if (appEl?.classList.contains('sb-collapsed')) {
+    appEl.classList.remove('sb-collapsed');
+    localStorage.setItem('wp_sb_collapsed', '0');
+    grp.classList.add('open');
+    return;
+  }
+  grp.classList.toggle('open');
+}
+
+function toggleEmpCheck(id, isChecked) {
+  if (isChecked) checked.add(id); else checked.delete(id);
+  syncSel();
+  const rows = visible();
+  const info = $('#empBulkInfo');
+  const delBtn = $('#empBulkDelBtn');
+  const selAll = $('#empPageSelAll');
+  if (info) info.textContent = checked.size ? `${checked.size} selected` : `Showing ${rows.length} of ${all.length} employees`;
+  if (delBtn) delBtn.style.display = checked.size ? '' : 'none';
+  if (selAll) selAll.checked = !!(rows.length && rows.every(x => checked.has(x.id)));
+}
+
+function toggleEmpSelectAll(isChecked) {
+  visible().forEach(x => isChecked ? checked.add(x.id) : checked.delete(x.id));
+  renderEmployeesPage($('#detail'));
+}
+
+function viewEmpProfile(id) {
+  selectedId = id;
+  dashboardMode = 'employees';
+  $('#app')?.classList.remove('dir-mode');
+  renderDetail();
+}
+
+async function deleteSingleEmp(id, name) {
+  if (!await askConfirm(`Do you really want to delete <b>${esc(name)}</b>?<br>This action cannot be undone.`)) return;
+  try {
+    await api('/api/employees/' + id, { method: 'DELETE' });
+    toast('Employee deleted.');
+    if (selectedId === id) selectedId = null;
+    checked.delete(id);
+    await load(false);
+  } catch (err) { toast(err.message || 'Delete failed.', 'bad'); }
+}
+
+function renderEmployeesPage(el = $('#detail')) {
+  if (!el) return;
+  const rows = visible();
+  const activeCnt = all.filter(x => (x.status || 'Active') === 'Active').length;
+  const probCnt = all.filter(x => x.status === 'Probation').length;
+  const monthlyPay = all.reduce((s, e) => s + Number(e.salary || 0), 0);
+  const allChecked = !!(rows.length && rows.every(e => checked.has(e.id)));
+
+  const qVal = $('#search')?.value || '';
+  const dVal = $('#deptFilter')?.value || '';
+  const stVal = $('#statusFilter')?.value || '';
+  const sortVal = $('#sortBy')?.value || 'new';
+
+  el.innerHTML = `
+  <div class="emp-page">
+    <div class="emp-head-card">
+      <div>
+        <h2>Employees Directory <span class="pill">${all.length} Total</span></h2>
+        <div class="emp-head-sub">Manage team members, roles, salaries, documents, and onboarding across your company.</div>
+      </div>
+      <div class="emp-head-acts">
+        <button type="button" class="btn sm" onclick="$('#bulkImportOverlay').classList.add('open')">📥 Import</button>
+        <button type="button" class="btn sm" onclick="exportToExcel(checked.size ? all.filter(e=>checked.has(e.id)) : visible(), {filter: $('#deptFilter').value})">Excel</button>
+        <button type="button" class="btn sm" onclick="exportToPdf(checked.size ? all.filter(e=>checked.has(e.id)) : visible(), {filter: $('#deptFilter').value})">PDF</button>
+        <button type="button" class="btn sm" onclick="$('#csvBtn').click()">CSV</button>
+        <a href="/employees/add" class="btn primary">+ Add Employee</a>
+      </div>
+    </div>
+
+    <div class="emp-kpis">
+      <div class="emp-kpi"><div class="k">Total Workforce</div><div class="v">${all.length}</div></div>
+      <div class="emp-kpi"><div class="k">Active Employees</div><div class="v" style="color:var(--green)">${activeCnt}</div></div>
+      <div class="emp-kpi"><div class="k">On Probation</div><div class="v" style="color:var(--purple)">${probCnt}</div></div>
+      <div class="emp-kpi"><div class="k">Monthly Payroll</div><div class="v">${money(monthlyPay)}</div></div>
+    </div>
+
+    <div class="emp-toolbar">
+      <div class="emp-filter-row">
+        <input id="empPageSearch" value="${esc(qVal)}" placeholder="🔍 Search name, ID, email, phone, city..." autocomplete="off" />
+        <select id="empPageDept">
+          <option value="">All Departments</option>
+          ${['IT','HR','Finance','Sales','Marketing','Operations'].map(d => `<option ${dVal===d?'selected':''}>${d}</option>`).join('')}
+        </select>
+        <select id="empPageStatus">
+          <option value="">All Statuses</option>
+          ${['Active','Probation','Resigned','Terminated'].map(s => `<option ${stVal===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <select id="empPageSort">
+          <option value="new" ${sortVal==='new'?'selected':''}>Sort: Newest first</option>
+          <option value="name" ${sortVal==='name'?'selected':''}>Sort: Name A-Z</option>
+          <option value="salary" ${sortVal==='salary'?'selected':''}>Sort: Salary high-low</option>
+          <option value="joined" ${sortVal==='joined'?'selected':''}>Sort: Oldest joiner</option>
+        </select>
+      </div>
+      <div class="emp-bulk-row">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="empPageSelAll" ${allChecked ? 'checked' : ''} onchange="toggleEmpSelectAll(this.checked)" />
+          <span id="empBulkInfo">${checked.size ? `${checked.size} selected` : `Showing ${rows.length} of ${all.length} employees`}</span>
+        </label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="button" class="btn sm danger" id="empBulkDelBtn" style="${checked.size ? '' : 'display:none'}" onclick="$('#bulkDel').click()">🗑 Delete Selected</button>
+        </div>
+      </div>
+    </div>
+
+    ${rows.length ? `
+    <div class="emp-table-card">
+      <div class="emp-table-wrap">
+        <table class="emp-table">
+          <thead>
+            <tr>
+              <th style="width:40px"></th>
+              <th>Employee</th>
+              <th>Contact</th>
+              <th>Department &amp; Role</th>
+              <th>Monthly Salary</th>
+              <th>Joined</th>
+              <th>Status</th>
+              <th style="text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(e => `
+              <tr onclick="if(!event.target.closest('button,a,input')) viewEmpProfile(${e.id})">
+                <td><input type="checkbox" ${checked.has(e.id) ? 'checked' : ''} onchange="toggleEmpCheck(${e.id}, this.checked)" /></td>
+                <td>
+                  <div class="emp-user-cell">
+                    ${avatar(e)}
+                    <div style="min-width:0">
+                      <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.full_name)}</div>
+                      <div class="emp-code">${esc(e.emp_code || ('EMP' + e.id))}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div style="font-size:12.5px;font-weight:500">${esc(e.email)}</div>
+                  <div style="font-size:11.5px;color:var(--muted)">${esc(e.phone || '—')}</div>
+                </td>
+                <td>
+                  <div style="font-weight:600">${esc(e.designation || '—')}</div>
+                  <div style="font-size:11.5px;color:var(--muted)">${esc(e.department || '—')}</div>
+                </td>
+                <td style="font-weight:700;font-family:'JetBrains Mono',monospace">${money(e.salary)}</td>
+                <td style="font-size:12.5px;color:var(--muted);white-space:nowrap">${fmtDate(e.joining_date)}</td>
+                <td>${getStatusTag(e.status)}</td>
+                <td>
+                  <div class="emp-row-acts">
+                    <button type="button" class="btn sm" onclick="viewEmpProfile(${e.id})">View</button>
+                    <button type="button" class="btn sm" onclick="openForm(all.find(x=>x.id===${e.id}))">Edit</button>
+                    <button type="button" class="btn sm" style="background:#dcfce7;color:#15803d;border-color:#86efac" onclick="openEmployeeWhatsApp(${e.id})" title="WhatsApp">💬</button>
+                    <button type="button" class="btn sm danger" onclick="deleteSingleEmp(${e.id}, '${esc(e.full_name)}')" title="Delete">🗑</button>
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="emp-mob-cards">
+      ${rows.map(e => `
+        <div class="emp-mob-card">
+          <div class="emp-mob-top">
+            <input type="checkbox" ${checked.has(e.id) ? 'checked' : ''} onchange="toggleEmpCheck(${e.id}, this.checked)" />
+            ${avatar(e)}
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700;font-size:14px">${esc(e.full_name)}</div>
+              <div style="font-size:12px;color:var(--muted)">${esc(e.designation)} · ${esc(e.department)} · <span class="emp-code">${esc(e.emp_code || '')}</span></div>
+            </div>
+            ${getStatusTag(e.status)}
+          </div>
+          <div class="emp-mob-meta">
+            <div><span style="color:var(--muted)">Salary:</span> <b>${money(e.salary)}</b></div>
+            <div><span style="color:var(--muted)">Joined:</span> <b>${fmtDate(e.joining_date)}</b></div>
+            <div style="grid-column:1/-1;word-break:break-word"><span style="color:var(--muted)">Contact:</span> ${esc(e.email)} · ${esc(e.phone || '—')}</div>
+          </div>
+          <div class="emp-mob-acts">
+            <button type="button" class="btn sm primary" style="flex:1;justify-content:center" onclick="viewEmpProfile(${e.id})">View Profile</button>
+            <button type="button" class="btn sm" onclick="openForm(all.find(x=>x.id===${e.id}))">Edit</button>
+            <button type="button" class="btn sm" style="background:#dcfce7;color:#15803d;border-color:#86efac" onclick="openEmployeeWhatsApp(${e.id})">💬</button>
+            <button type="button" class="btn sm danger" onclick="deleteSingleEmp(${e.id}, '${esc(e.full_name)}')">🗑</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`
+    : `<div class="emp-table-card" style="padding:48px 20px;text-align:center;color:var(--muted)">
+        <div style="font-size:32px;margin-bottom:8px">👥</div>
+        <div style="font-weight:700;font-size:15px;color:var(--text);margin-bottom:4px">${all.length ? 'No matching employees found' : 'No employees added yet'}</div>
+        <div style="font-size:13px;margin-bottom:16px">${all.length ? 'Try adjusting your search or filters.' : 'Start by adding your first team member or importing from Excel/CSV.'}</div>
+        <a href="/employees/add" class="btn primary">+ Add Employee</a>
+      </div>`}
+  </div>`;
+
+  const bindSync = (id, targetId, evName) => {
+    const src = $('#' + id);
+    const dst = $('#' + targetId);
+    if (!src || !dst) return;
+    src.addEventListener(evName, () => {
+      dst.value = src.value;
+      const focusId = id;
+      const pos = src.selectionStart;
+      renderEmployeesPage($('#detail'));
+      if (focusId === 'empPageSearch') {
+        const reInp = $('#empPageSearch');
+        if (reInp) { reInp.focus(); if (pos != null) reInp.setSelectionRange(pos, pos); }
+      }
+    });
+  };
+  bindSync('empPageSearch', 'search', 'input');
+  bindSync('empPageDept', 'deptFilter', 'change');
+  bindSync('empPageStatus', 'statusFilter', 'change');
+  bindSync('empPageSort', 'sortBy', 'change');
+}
+
+function switchDashboardMode(mode, subTab = null) {
+  dashboardMode = mode;
+  if (subTab) activeSettingsTab = subTab;
+  $('#app').classList.remove('mob-side', 'dir-mode', 'show-detail');
+  $('#navDashboardBtn')?.classList.toggle('active', mode === 'overview');
+  $('#navEmployeesBtn')?.classList.toggle('active', mode === 'employees');
+  $('#navEmpListBtn')?.classList.toggle('active', mode === 'employees');
+  if (mode === 'employees') $('#sbEmpGroup')?.classList.add('open');
+  $('#navCompanySettings')?.classList.toggle('active', mode === 'settings');
+  if (mode === 'employees') {
+    if (selectedId && !all.some(e => e.id === selectedId)) selectedId = null;
+    if (selectedId) renderDetail();
+    else renderEmployeesPage($('#detail'));
+  } else if (mode === 'settings') {
+    selectedId = null;
+    renderSettingsPage($('#detail'));
+  } else {
+    selectedId = null;
+    renderOverview($('#detail'));
+  }
+}
+
+function switchActTab(tab, btn) {
+  document.querySelectorAll('#actTabs .u-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['leaves', 'recent', 'top'].forEach(k => {
+    const p = $('#actPane_' + k);
+    if (p) p.style.display = k === tab ? 'block' : 'none';
+  });
+}
+
+function switchEvtTab(tab, btn) {
+  document.querySelectorAll('#evtTabs .u-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['holidays', 'bday', 'anniv'].forEach(k => {
+    const p = $('#evtPane_' + k);
+    if (p) p.style.display = k === tab ? 'block' : 'none';
+  });
+}
+
+/* ---------- Enterprise Quadrant Overview (Propjini Reference Style) ---------- */
+function renderOverview(el = $('#detail')) {
+  if (!el) return;
+  const deptPick = $('#topDeptFilter')?.value || '';
+  const scoped = deptPick ? all.filter(e => e.department === deptPick) : all;
+  const total = scoped.length;
+  const activeCnt = scoped.filter(x => (x.status || 'Active') === 'Active').length;
+  const probCnt = scoped.filter(x => x.status === 'Probation').length;
+  const sum = scoped.reduce((s, e) => s + Number(e.salary || 0), 0);
+  const deptsCount = new Set(scoped.map(e => e.department).filter(Boolean)).size;
+  const recent = [...scoped].sort((a, b) => b.id - a.id).slice(0, 6);
+  const top = [...scoped].sort((a, b) => b.salary - a.salary).slice(0, 6);
+  const mini = e => `<div class="mini" data-pick="${e.id}">${avatar(e)}<div><div class="n">${esc(e.full_name)}</div><div class="d">${esc(e.designation)} · ${esc(e.department)} · ${money(e.salary)}</div></div></div>`;
 
   const curWs = JSON.parse(localStorage.getItem('current_user') || '{}');
   const wsName = curWs.company_name || 'Default Organization';
   const wsCode = curWs.company_code || 'COMP01';
-  const isAdminUser = ['admin', 'super_admin'].includes(curWs.role);
-  const saasBtn = curWs.role === 'super_admin'
-    ? `<a class="btn sm" href="/saas-admin" style="border-color:var(--primary);color:var(--primary)">🛡️ SaaS Console</a>`
-    : '';
-  const settingsBtn = isAdminUser
-    ? `<button class="btn sm" onclick="openCompanySettings()" title="Company Info & Invite Code">⚙️ Settings</button>`
-    : '';
+  const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
   el.innerHTML = `
-  <div class="dhead">
-    <button class="back" id="backBtn">‹</button>
-    <div class="who">
-      <div class="exec-badge" style="cursor:pointer" title="Click to copy workspace code: ${esc(wsCode)}" onclick="navigator.clipboard?.writeText('${esc(wsCode)}');toast('Copied Company Code: ${esc(wsCode)}')">
-        <span class="live-beacon-sm"></span>
-        <span>${esc(wsName)} · ${esc(wsCode)}</span>
-      </div>
-      <h2>${esc(wsName)} — Analytics &amp; Overview</h2>
-      <div class="role">Real-time metrics, headcount analysis, diversity, and upcoming milestones</div>
-    </div>
-    <div class="dhead-actions">
-      ${settingsBtn}
-      ${saasBtn}
-      <a class="btn primary sm" href="/report" style="box-shadow:0 4px 14px rgba(79,70,229,.3)">📊 Full Report ›</a>
-    </div>
-  </div>
-  <div class="dbody">
-    
-    <!-- Top 5 Executive KPI Cards -->
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <div>
-            <span class="kpi-label">Total Headcount</span>
-            <div class="kpi-val" id="ov_total">${total}</div>
-          </div>
-          <div class="kpi-icon-badge indigo">👥</div>
+  <div class="ov-wrap">
+    <!-- 4-Column Quadrant Summary Cards -->
+    <div class="quad-grid">
+      <!-- Card 1: Attendance Clock -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span>Attendance</span>
         </div>
-        <div class="kpi-sub">Total registered workforce</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <div>
-            <span class="kpi-label">Active Workforce</span>
-            <div class="kpi-val green" id="ov_active">${all.filter(x => (x.status||'Active') === 'Active').length}</div>
+        <div class="q-card">
+          <div class="att-watch-body">
+            <div class="watch-ic">
+              <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V3h6v3"/><path d="M9 18v3h6v-3"/></svg>
+            </div>
+            <div>
+              <div class="att-clock-lbl">Attendance Time</div>
+              <div class="att-clock-val" id="liveClockVal">${esc(nowStr)}</div>
+            </div>
           </div>
-          <div class="kpi-icon-badge emerald">🟢</div>
-        </div>
-        <div class="kpi-sub"><span class="live-beacon-sm"></span> In active standing</div>
-      </div>
-      <div class="kpi-card" title="Formula: (Departed Employees [Resigned + Terminated] / Total Headcount) × 100">
-        <div class="kpi-top">
-          <div>
-            <span class="kpi-label">Attrition Rate</span>
-            <div class="kpi-val amber" id="ov_attrition">0.0%</div>
+          <div class="att-watch-foot">
+            <a href="/attendance">↪ Clock In / Attendance</a>
           </div>
-          <div class="kpi-icon-badge amber" title="Formula: (Departed Employees [Resigned + Terminated] / Total Headcount) × 100">📉</div>
-        </div>
-        <div class="kpi-sub">(Resigned + Terminated) / Total</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <div>
-            <span class="kpi-label">Monthly Payroll</span>
-            <div class="kpi-val cyan" id="ov_payroll">${money(sum)}</div>
-          </div>
-          <div class="kpi-icon-badge cyan">💳</div>
-        </div>
-        <div class="kpi-sub">Est. monthly salary outflow</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-top">
-          <div>
-            <span class="kpi-label">Average Salary</span>
-            <div class="kpi-val purple" id="ov_avg">${money(total ? sum / total : 0)}</div>
-          </div>
-          <div class="kpi-icon-badge purple">📈</div>
-        </div>
-        <div class="kpi-sub">Avg package: ${money(total ? (sum / total) * 12 : 0)}/yr</div>
-      </div>
-    </div>
-
-    <!-- Date Range Filter Bar for Charts -->
-    <div class="box" style="padding:16px 20px">
-      <div class="chart-filter-bar">
-        <span style="font-weight:700;font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px">
-          <span>📅</span> Trends Range:
-        </span>
-        <button class="filter-pill active" onclick="setChartRange('all', this)">All Time</button>
-        <button class="filter-pill" onclick="setChartRange('6m', this)">Last 6 Months</button>
-        <button class="filter-pill" onclick="setChartRange('1y', this)">This Year</button>
-        <div class="custom-range">
-          <input type="date" id="chartStartDate" placeholder="Start date" />
-          <span style="color:var(--muted);font-weight:600">to</span>
-          <input type="date" id="chartEndDate" placeholder="End date" />
-          <button class="btn sm primary" onclick="applyCustomChartRange()">Apply</button>
         </div>
       </div>
 
-      <!-- 3 Analytics Charts Grid -->
+      <!-- Card 2: HR & Ops (Today) -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg>
+          <span>My Activities (Today)</span>
+        </div>
+        <div class="q-card">
+          <div class="q-2x2">
+            <div class="q-cell" onclick="location.href='/operations?tab=tasks'"><div class="q-num" id="q_tasks">0</div><div class="q-lbl">Open Tasks</div></div>
+            <div class="q-cell" onclick="location.href='/engage?tab=meetings'"><div class="q-num" id="q_meetings">0</div><div class="q-lbl">Meetings</div></div>
+            <div class="q-cell" onclick="location.href='/leaves'"><div class="q-num" id="q_pend_leaves">0</div><div class="q-lbl">Pending Leaves</div></div>
+            <div class="q-cell" onclick="location.href='/hr-suite?tab=tickets'"><div class="q-num" id="q_tickets">0</div><div class="q-lbl">Open Tickets</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Workforce -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <span>Workforce</span>
+        </div>
+        <div class="q-card">
+          <div class="q-2x2">
+            <div class="q-cell" onclick="switchDashboardMode('employees')"><div class="q-num" id="ov_total">${total}</div><div class="q-lbl">Total Emp</div></div>
+            <div class="q-cell" onclick="switchDashboardMode('employees')"><div class="q-num" id="ov_active">${activeCnt}</div><div class="q-lbl">Active Emp</div></div>
+            <div class="q-cell" onclick="switchDashboardMode('employees')"><div class="q-num" id="ov_prob">${probCnt}</div><div class="q-lbl">Probation</div></div>
+            <div class="q-cell" onclick="location.href='/report'"><div class="q-num" id="ov_attrition">0.0%</div><div class="q-lbl">Attrition Rate</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Recruitment (ATS) -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Recruitment &amp; Letters</span>
+        </div>
+        <div class="q-card">
+          <div class="q-2x2">
+            <div class="q-cell" onclick="location.href='/hr-suite?tab=recruitment'"><div class="q-num" id="q_jobs">0</div><div class="q-lbl">Open Jobs</div></div>
+            <div class="q-cell" onclick="location.href='/hr-suite?tab=recruitment'"><div class="q-num" id="q_cands">0</div><div class="q-lbl">Candidates</div></div>
+            <div class="q-cell" onclick="location.href='/hr-suite?tab=recruitment'"><div class="q-num" id="q_hired">0</div><div class="q-lbl">Hired</div></div>
+            <div class="q-cell" onclick="location.href='/hr-suite?tab=letters'"><div class="q-num" id="q_letters">0</div><div class="q-lbl">Digital Letters</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 5: Payroll (₹) -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>Payroll (₹)</span>
+        </div>
+        <div class="q-card">
+          <div class="q-2x2">
+            <div class="q-cell" onclick="location.href='/payroll'"><div class="q-num" id="ov_payroll">${money(sum)}</div><div class="q-lbl">Monthly Pool</div></div>
+            <div class="q-cell" onclick="location.href='/payroll'"><div class="q-num" id="ov_avg">${money(total ? sum / total : 0)}</div><div class="q-lbl">Avg Salary</div></div>
+            <div class="q-cell" onclick="location.href='/payroll'"><div class="q-num" id="q_pay_paid">0 / 0</div><div class="q-lbl">Paid (This Mo)</div></div>
+            <div class="q-cell" onclick="switchDashboardMode('employees')"><div class="q-num">${deptsCount}</div><div class="q-lbl">Departments</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 6: Expenses & Assets (₹) -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          <span>Expenses &amp; Assets (₹)</span>
+        </div>
+        <div class="q-card">
+          <div class="q-2x2">
+            <div class="q-cell" onclick="location.href='/operations?tab=expenses'"><div class="q-num" id="q_exp_total">₹0</div><div class="q-lbl">Total Claims</div></div>
+            <div class="q-cell" onclick="location.href='/operations?tab=expenses'"><div class="q-num" id="q_exp_pend">0</div><div class="q-lbl">Pending Approval</div></div>
+            <div class="q-cell" onclick="location.href='/payroll'"><div class="q-num" id="q_exp_queued">₹0</div><div class="q-lbl">Queued Payroll</div></div>
+            <div class="q-cell" onclick="location.href='/operations?tab=assets'"><div class="q-num" id="q_assets">0</div><div class="q-lbl">Company Assets</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 7: Employee Attendance -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></svg>
+          <span>Employee Attendance</span>
+        </div>
+        <div class="q-card">
+          <div class="q-2x2">
+            <div class="q-cell" onclick="location.href='/attendance'"><div class="q-num">${activeCnt}</div><div class="q-lbl">Total Active Emp</div></div>
+            <div class="q-cell" onclick="location.href='/attendance'"><div class="q-num" id="q_att_pres">0</div><div class="q-lbl">Present Today</div></div>
+            <div class="q-cell" onclick="location.href='/attendance'"><div class="q-num" id="q_att_half">0</div><div class="q-lbl">Half Day</div></div>
+            <div class="q-cell" onclick="location.href='/attendance'"><div class="q-num" id="q_att_abs">0</div><div class="q-lbl">Absent Emp</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 8: Quick Actions -->
+      <div class="q-block">
+        <div class="q-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Quick Actions</span>
+        </div>
+        <div class="q-card">
+          <div class="q-2x2">
+            <div class="q-cell" onclick="openForm()"><div class="q-num" style="color:var(--primary)">＋</div><div class="q-lbl">Add Employee</div></div>
+            <div class="q-cell" onclick="$('#bulkImportBtn').click()"><div class="q-num" style="color:var(--cyan)">📥</div><div class="q-lbl">Bulk Import</div></div>
+            <div class="q-cell" onclick="location.href='/report'"><div class="q-num" style="color:var(--green)">📊</div><div class="q-lbl">Full Report</div></div>
+            <div class="q-cell" onclick="window.open('/careers/${encodeURIComponent(wsCode)}','_blank','noopener')"><div class="q-num" style="color:var(--purple)">🌐</div><div class="q-lbl">Careers Page</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Two Equal Tabbed Panels (Activity Summary & My Events matching Screenshot 2) -->
+    <div class="mid-split">
+      <!-- Left: Activity Summary -->
+      <div>
+        <div class="panel-sec-head">
+          <div class="panel-sec-title">📋 Activity Summary (Today)</div>
+          <div style="font-size:12.5px;font-weight:600;color:var(--muted)">
+            ${esc(wsName)} (${esc(curWs.role || 'Admin')})
+            <button type="button" style="border:none;background:none;color:var(--muted);margin-left:4px" title="Company Settings" onclick="openCompanySettings()">✎</button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="u-tabs" id="actTabs">
+            <button type="button" class="u-tab active" onclick="switchActTab('leaves', this)">Pending Leaves (<span id="cnt_leaves">0</span>)</button>
+            <button type="button" class="u-tab" onclick="switchActTab('recent', this)">Recent Joiners (<span>${recent.length}</span>)</button>
+            <button type="button" class="u-tab" onclick="switchActTab('top', this)">Top Earners (<span>${top.length}</span>)</button>
+          </div>
+          <div class="panel-body">
+            <div id="actPane_leaves">
+              <div id="ovPendingLeavesList"><div class="panel-empty">Loading pending leaves...</div></div>
+            </div>
+            <div id="actPane_recent" style="display:none">
+              ${recent.length ? recent.map(mini).join('') : '<div class="panel-empty">No data available</div>'}
+            </div>
+            <div id="actPane_top" style="display:none">
+              ${top.length ? top.map(mini).join('') : '<div class="panel-empty">No data available</div>'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: My Events -->
+      <div>
+        <div class="panel-sec-head">
+          <div class="panel-sec-title">📅 My Events</div>
+        </div>
+        <div class="panel-card">
+          <div class="u-tabs" id="evtTabs">
+            <button type="button" class="u-tab active" onclick="switchEvtTab('holidays', this)">Calendar (<span id="cnt_holidays">0</span>)</button>
+            <button type="button" class="u-tab" onclick="switchEvtTab('bday', this)">Birthday (<span id="cnt_bdays">0</span>)</button>
+            <button type="button" class="u-tab" onclick="switchEvtTab('anniv', this)">Anniversary (<span id="cnt_annivs">0</span>)</button>
+          </div>
+          <div class="panel-body">
+            <div id="evtPane_holidays">
+              <div id="ovHolidaysList"><div class="panel-empty">No data available</div></div>
+            </div>
+            <div id="evtPane_bday" style="display:none">
+              <div id="ovBirthdaysList"><div class="panel-empty">No data available</div></div>
+            </div>
+            <div id="evtPane_anniv" style="display:none">
+              <div id="ovAnniversariesList"><div class="panel-empty">No data available</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3: Graphs Section matching Screenshot 2 -->
+    <div>
+      <div class="graphs-sec-head">
+        <div class="panel-sec-title">🕒 Graphs &amp; Analytics</div>
+        <div class="chart-filter-bar">
+          <button class="filter-pill active" onclick="setChartRange('all', this)">All Time</button>
+          <button class="filter-pill" onclick="setChartRange('6m', this)">Last 6M</button>
+          <button class="filter-pill" onclick="setChartRange('1y', this)">This Year</button>
+          <div class="custom-range">
+            <input type="date" id="chartStartDate" />
+            <span style="color:var(--muted);font-size:12px">to</span>
+            <input type="date" id="chartEndDate" />
+            <button class="btn sm primary" onclick="applyCustomChartRange()">Apply</button>
+          </div>
+        </div>
+      </div>
+
       <div class="three">
-        <div class="box chart-card">
-          <div class="box-head"><h3>🏢 Department Headcount &amp; Salary</h3></div>
-          <div style="height:230px;position:relative"><canvas id="ovSalaryChart"></canvas></div>
+        <div class="graph-card">
+          <h4>Department Headcount &amp; Salary</h4>
+          <div style="height:245px;position:relative"><canvas id="ovSalaryChart"></canvas></div>
         </div>
-        <div class="box chart-card">
-          <div class="box-head"><h3>📈 Employee Joining Trend</h3></div>
-          <div style="height:230px;position:relative"><canvas id="ovTrendChart"></canvas></div>
+        <div class="graph-card">
+          <h4>Joining Velocity Report</h4>
+          <div style="height:245px;position:relative"><canvas id="ovTrendChart"></canvas></div>
         </div>
-        <div class="box chart-card">
-          <div class="box-head"><h3>👥 Gender Diversity Ratio</h3></div>
-          <div style="height:230px;position:relative"><canvas id="ovGenderChart"></canvas></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Celebrations: Birthdays & Anniversaries Widget -->
-    <div class="box" style="padding:16px 20px">
-      <div class="box-head" style="margin-bottom:12px">
-        <h3>🚀 Team Engagement &amp; Collaboration Hub</h3>
-        <a class="btn sm primary" href="/engage">Open Full Hub ›</a>
-      </div>
-      <div class="quick">
-        <a class="btn sm" href="/engage?tab=celebrations">🎂 Birthday &amp; Anniversary Alerts</a>
-        <a class="btn sm" href="/engage?tab=recognition">🏆 Employee Recognition</a>
-        <a class="btn sm" href="/engage?tab=chat">💬 Internal Team Chat</a>
-        <a class="btn sm" href="/engage?tab=meetings">📅 Meeting Scheduler</a>
-      </div>
-    </div>
-
-    <div class="two">
-      <div class="box">
-        <div class="box-head">
-          <h3>🎂 Upcoming Birthdays</h3>
-          <span class="pill">Next 30 Days</span>
-        </div>
-        <div id="ovBirthdaysList" style="display:flex;flex-direction:column;gap:8px">
-          <div style="color:var(--muted);font-size:13px">Loading birthdays...</div>
-        </div>
-      </div>
-
-      <div class="box">
-        <div class="box-head">
-          <h3>🎉 Work Anniversaries</h3>
-          <span class="pill">Next 30 Days</span>
-        </div>
-        <div id="ovAnniversariesList" style="display:flex;flex-direction:column;gap:8px">
-          <div style="color:var(--muted);font-size:13px">Loading anniversaries...</div>
+        <div class="graph-card">
+          <h4>Workforce Diversity Ratio</h4>
+          <div style="height:245px;position:relative"><canvas id="ovGenderChart"></canvas></div>
         </div>
       </div>
     </div>
-
-    <!-- Pending Leave Requests Widget -->
-    <div class="box">
-      <div class="box-head">
-        <h3>⏳ Pending Leave Applications</h3>
-        <a class="btn sm" href="/leaves">Manage All Leaves ›</a>
-      </div>
-      <div id="ovPendingLeavesList">
-        <div style="color:var(--muted);font-size:13px">Checking pending leaves...</div>
-      </div>
-    </div>
-
-    <!-- Department Distribution Bars -->
-    <div class="box">
-      <div class="box-head"><h3>🏢 Department Headcount Distribution</h3></div>
-      ${depts.length ? `<div class="bars">${depts.map(([n, c]) => `
-        <div class="bar-row"><span>${esc(n)}</span><div class="bar-track"><div class="bar-fill" style="width:${c / max * 100}%"></div></div><b>${c}</b></div>`).join('')}</div>`
-        : '<div class="empty" style="padding:20px">No data yet. Add your first employee.</div>'}
-    </div>
-
-    <div class="two">
-      <div class="box"><div class="box-head"><h3>Recently Added</h3></div>${recent.map(mini).join('') || '<div class="empty" style="padding:16px">—</div>'}</div>
-      <div class="box"><div class="box-head"><h3>Top Earners</h3></div>${top.map(mini).join('') || '<div class="empty" style="padding:16px">—</div>'}</div>
-    </div>
-    <div style="color:var(--muted);font-size:12.5px;padding:6px 0">Tips: press <kbd>/</kbd> to search &bull; <kbd>N</kbd> to add employee &bull; <kbd>Esc</kbd> to close</div>
   </div>`;
+
+  if (clockTimer) clearInterval(clockTimer);
+  clockTimer = setInterval(() => {
+    const elClock = $('#liveClockVal');
+    if (elClock) elClock.textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  }, 15000);
 
   initOverviewCharts();
 }
 
 /* Fetch & Render Overview Stats, Charts, Celebrations, and Pending Leaves */
 async function initOverviewCharts(startDate = chartStartDate, endDate = chartEndDate) {
-  if (typeof Chart === 'undefined') return;
   try {
     const qStr = (startDate || endDate) ? `?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}` : '';
     const stats = await api(`/api/employees/stats${qStr}`);
+    if (!stats) return;
     const isDark = document.documentElement.dataset.theme === 'dark';
     const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
     const textColor = isDark ? '#8b98a9' : '#6b7280';
 
-    // Update KPI counters
+    // Populate Propjini Quadrant & KPI counters first (independent of Chart.js CDN)
     if ($('#ov_total')) $('#ov_total').textContent = stats.total || 0;
     if ($('#ov_active')) $('#ov_active').textContent = stats.active_total || 0;
-    if ($('#ov_attrition')) $('#ov_attrition').innerHTML = `${stats.attrition_rate || '0.0'}<small>%</small>`;
+    if ($('#ov_prob')) $('#ov_prob').textContent = all.filter(x => x.status === 'Probation').length;
+    if ($('#ov_attrition')) $('#ov_attrition').textContent = `${stats.attrition_rate || '0.0'}%`;
+    if ($('#q_tasks')) $('#q_tasks').textContent = stats.myActivities?.open_tasks || 0;
+    if ($('#q_meetings')) $('#q_meetings').textContent = stats.myActivities?.upcoming_meetings || 0;
+    if ($('#q_pend_leaves')) $('#q_pend_leaves').textContent = (stats.pendingLeaves || []).length;
+    if ($('#q_tickets')) $('#q_tickets').textContent = stats.myActivities?.open_tickets || 0;
+    if ($('#q_jobs')) $('#q_jobs').textContent = stats.recruitmentSummary?.open_jobs || 0;
+    if ($('#q_cands')) $('#q_cands').textContent = stats.recruitmentSummary?.candidates || 0;
+    if ($('#q_hired')) $('#q_hired').textContent = stats.recruitmentSummary?.hired || 0;
+    if ($('#q_letters')) $('#q_letters').textContent = stats.recruitmentSummary?.letters_issued || 0;
+    if ($('#q_pay_paid')) $('#q_pay_paid').textContent = `${stats.financeSummary?.payroll_paid || 0} / ${stats.financeSummary?.payroll_total || 0}`;
+    if ($('#q_exp_total')) $('#q_exp_total').textContent = money(stats.financeSummary?.expenses_total || 0);
+    if ($('#q_exp_pend')) $('#q_exp_pend').textContent = stats.financeSummary?.expenses_pending || 0;
+    if ($('#q_exp_queued')) $('#q_exp_queued').textContent = money(stats.financeSummary?.expenses_queued || 0);
+    if ($('#q_assets')) $('#q_assets').textContent = stats.financeSummary?.assets_total || 0;
+    if ($('#q_att_pres')) $('#q_att_pres').textContent = stats.attendanceToday?.present || 0;
+    if ($('#q_att_half')) $('#q_att_half').textContent = stats.attendanceToday?.half_day || 0;
+    if ($('#q_att_abs')) $('#q_att_abs').textContent = stats.attendanceToday?.absent || 0;
+    if ($('#cnt_leaves')) $('#cnt_leaves').textContent = (stats.pendingLeaves || []).length;
+    if ($('#cnt_bdays')) $('#cnt_bdays').textContent = (stats.upcomingBirthdays || []).length;
+    if ($('#cnt_annivs')) $('#cnt_annivs').textContent = (stats.upcomingAnniversaries || []).length;
+    if ($('#cnt_holidays')) $('#cnt_holidays').textContent = (stats.upcomingHolidays || []).length;
+    if ($('#ovHolidaysList')) {
+      const hs = stats.upcomingHolidays || [];
+      $('#ovHolidaysList').innerHTML = hs.length
+        ? hs.map(h => `<div class="event-item"><div class="event-meta"><div class="event-name">📅 ${esc(h.title)}</div><div class="event-sub">${String(h.holiday_date).slice(0, 10)} · ${esc(h.holiday_type || 'Public')}</div></div><span class="event-badge">${String(h.holiday_date).slice(0, 10)}</span></div>`).join('')
+        : '<div class="panel-empty">No upcoming holidays scheduled</div>';
+    }
+    loadActivityNotifications(false);
 
     // 1. Department Headcount & Salary Chart
     const salCanvas = $('#ovSalaryChart');
-    if (salCanvas && stats.departments) {
+    if (typeof Chart !== 'undefined' && salCanvas && stats.departments) {
       if (salaryChart) salaryChart.destroy();
       salaryChart = new Chart(salCanvas.getContext('2d'), {
         type: 'bar',
@@ -1911,7 +2355,7 @@ async function initOverviewCharts(startDate = chartStartDate, endDate = chartEnd
 
     // 2. Joining Trend Chart (Bar + Cumulative Headcount Growth Combo)
     const trendCanvas = $('#ovTrendChart');
-    if (trendCanvas && stats.joiningTrend) {
+    if (typeof Chart !== 'undefined' && trendCanvas && stats.joiningTrend) {
       if (trendChart) trendChart.destroy();
       const labels = stats.joiningTrend.map(t => t.month || t.ym || 'N/A');
       const joinersData = stats.joiningTrend.map(t => Number(t.joiners != null ? t.joiners : t.count) || 0);
@@ -1967,7 +2411,7 @@ async function initOverviewCharts(startDate = chartStartDate, endDate = chartEnd
 
     // 3. Gender Diversity Donut Chart
     const genderCanvas = $('#ovGenderChart');
-    if (genderCanvas && stats.genderRatio) {
+    if (typeof Chart !== 'undefined' && genderCanvas && stats.genderRatio) {
       if (genderChart) genderChart.destroy();
       const gr = stats.genderRatio;
       genderChart = new Chart(genderCanvas.getContext('2d'), {
@@ -2147,7 +2591,7 @@ function applyCustomChartRange() {
 $('#detail').addEventListener('click', async ev => {
   const pick = ev.target.closest('[data-pick]');
   if (pick) { selectedId = +pick.dataset.pick; renderList(); renderDetail(); return; }
-  if (ev.target.closest('#backBtn')) { $('#app').classList.remove('show-detail'); return; }
+  if (ev.target.closest('#backBtn')) { selectedId = null; dashboardMode = 'employees'; $('#app').classList.remove('dir-mode', 'show-detail'); renderEmployeesPage($('#detail')); return; }
   if (ev.target.closest('#editTop')) return openForm(all.find(e => e.id === selectedId));
   if (ev.target.closest('#kebabBtn')) { $('#menu').classList.toggle('open'); return; }
   const b = ev.target.closest('[data-act]'); if (!b) return;
@@ -2329,7 +2773,7 @@ $('#f_avatar_remove').addEventListener('click', () => {
 });
 
 function closeForm() { $('#overlay').classList.remove('open'); }
-$('#addBtn').addEventListener('click', () => openForm());
+$('#addBtn').addEventListener('click', () => { location.href = '/employees/add'; });
 $('#mClose').addEventListener('click', closeForm); $('#mCancel').addEventListener('click', closeForm);
 $('#overlay').addEventListener('mousedown', e => { if (e.target.id === 'overlay') closeForm(); });
 $('#f_phone').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, ''));
@@ -2606,9 +3050,125 @@ document.addEventListener('keydown', e => {
   else if (!typing && (e.key === 'n' || e.key === 'N') && !$('#overlay').classList.contains('open')) { e.preventDefault(); openForm(); }
 });
 
-/* ---------- Company Settings (Admin Only) ---------- */
+/* ---------- Live Activity & Approval Notifications Center ---------- */
+let cachedNotifs = [];
+let activeNotifFilter = 'all';
+let lastNotifAuditId = 0;
+
+function relTime(ts) {
+  if (!ts) return '';
+  const diff = Math.max(0, Math.floor((Date.now() - new Date(ts).getTime()) / 1000));
+  if (diff < 60) return 'Just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return String(ts).slice(0, 10);
+}
+
+function toggleNotifPop(ev) {
+  ev?.stopPropagation();
+  const pop = $('#notifPop');
+  if (!pop) return;
+  closeProfMenu();
+  const willOpen = !pop.classList.contains('open');
+  pop.classList.toggle('open', willOpen);
+  if (willOpen) loadActivityNotifications(false);
+}
+
+function setNotifFilter(filter, btn) {
+  activeNotifFilter = filter;
+  document.querySelectorAll('#notifTabs .notif-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderNotifFeed();
+}
+
+function renderNotifFeed() {
+  const feed = $('#notifFeed');
+  if (!feed) return;
+  let rows = cachedNotifs || [];
+  if (activeNotifFilter === 'attendance') rows = rows.filter(r => r.category === 'attendance');
+  else if (activeNotifFilter === 'approvals') rows = rows.filter(r => r.category === 'approvals');
+  else if (activeNotifFilter === 'hr_ops') rows = rows.filter(r => ['hr', 'payroll', 'operations'].includes(r.category));
+
+  if (!rows.length) {
+    feed.innerHTML = '<div style="text-align:center;padding:28px 16px;color:var(--muted);font-size:12.5px">No activity notifications in this category yet.</div>';
+    return;
+  }
+
+  feed.innerHTML = rows.map(n => `
+    <a class="notif-row ${n.is_read ? '' : 'unread'}" href="${esc(n.link_url || '/dashboard')}">
+      <div class="notif-ic">${esc(n.icon || '🔔')}</div>
+      <div class="notif-body">
+        <div class="notif-title">
+          <span>${esc(n.title)}</span>
+          ${n.is_read ? '' : '<span class="notif-dot"></span>'}
+        </div>
+        <div class="notif-msg">${esc(n.message)}</div>
+        <div class="notif-time">
+          <span>${esc(n.actor_name || 'User')}</span>
+          <span>·</span>
+          <span>${relTime(n.created_at)}</span>
+        </div>
+      </div>
+    </a>
+  `).join('');
+}
+
+async function loadActivityNotifications(announceNew = true) {
+  try {
+    const data = await api('/api/notifications');
+    cachedNotifs = data.notifications || [];
+    const unread = Number(data.unreadCount || 0);
+    const latestId = Number(data.latestAuditId || 0);
+
+    const badge = $('#bellBadge');
+    if (badge) {
+      badge.textContent = unread > 99 ? '99+' : unread;
+      badge.classList.toggle('show', unread > 0);
+    }
+    const pill = $('#notifUnreadPill');
+    if (pill) {
+      pill.textContent = `${unread} new`;
+      pill.style.display = unread > 0 ? 'inline-flex' : 'none';
+    }
+
+    if (announceNew && lastNotifAuditId > 0 && latestId > lastNotifAuditId && cachedNotifs[0]) {
+      const top = cachedNotifs[0];
+      toast(`${top.icon || '🔔'} ${top.title}: ${top.message}`);
+    }
+    if (latestId > lastNotifAuditId) lastNotifAuditId = latestId;
+    renderNotifFeed();
+  } catch (_) {}
+}
+
+async function markAllNotificationsRead() {
+  try {
+    await api('/api/notifications/read-all', { method: 'PUT' });
+    cachedNotifs = cachedNotifs.map(n => ({ ...n, is_read: true }));
+    if ($('#bellBadge')) $('#bellBadge').classList.remove('show');
+    if ($('#notifUnreadPill')) $('#notifUnreadPill').style.display = 'none';
+    renderNotifFeed();
+    toast('All activity notifications marked as read');
+  } catch (err) { toast(err.message, 'bad'); }
+}
+
+setInterval(() => {
+  if (!document.hidden) loadActivityNotifications(true);
+}, 18000);
+
+/* ---------- Dedicated Tabbed Company Settings Page (Admin Only) ---------- */
 let currentCompanyData = null;
 let pendingCompanyLogo = undefined;
+let activeSettingsTab = 'branding';
+
+function switchSettingsTab(tab, btn) {
+  activeSettingsTab = tab;
+  document.querySelectorAll('#settingsTabBar .set-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  ['branding', 'invites', 'whatsapp'].forEach(t => {
+    const pane = $('#setPane_' + t);
+    if (pane) pane.style.display = t === tab ? 'grid' : 'none';
+  });
+}
 
 function handleCompanyLogoSelect(input) {
   const f = input.files && input.files[0];
@@ -2616,25 +3176,163 @@ function handleCompanyLogoSelect(input) {
   const rd = new FileReader();
   rd.onload = () => {
     pendingCompanyLogo = rd.result;
-    $('#csLogoBox').innerHTML = `<img src="${rd.result}" style="width:100%;height:100%;object-fit:cover" />`;
-    $('#csLogoRemoveBtn').style.display = 'inline-flex';
+    if ($('#csLogoBox')) $('#csLogoBox').innerHTML = `<img src="${rd.result}" style="width:100%;height:100%;object-fit:cover" />`;
+    if ($('#csLogoRemoveBtn')) $('#csLogoRemoveBtn').style.display = 'inline-flex';
   };
   rd.readAsDataURL(f);
 }
 
 function removeCompanyLogo() {
   pendingCompanyLogo = 'REMOVE';
-  $('#csLogoBox').textContent = '🏢';
-  $('#csLogoRemoveBtn').style.display = 'none';
+  if ($('#csLogoBox')) $('#csLogoBox').textContent = '🏢';
+  if ($('#csLogoRemoveBtn')) $('#csLogoRemoveBtn').style.display = 'none';
 }
 
-async function openCompanySettings() {
-  const overlay = $('#companySettingsOverlay');
-  if (!overlay) return;
+function renderSettingsPage(el = $('#detail')) {
+  if (!el) return;
+  el.innerHTML = `
+    <div class="set-shell">
+      <div class="set-top">
+        <div>
+          <h1>⚙️ Workspace Settings</h1>
+          <p>Manage company branding, team invite links, public careers portal, and WhatsApp alerts.</p>
+        </div>
+        <button type="button" class="btn" onclick="switchDashboardMode('overview')">← Back to Overview</button>
+      </div>
+
+      <div class="set-kpi-strip">
+        <div class="set-kpi"><div class="k">Subscription Plan</div><div class="v" id="csPlan" style="color:var(--primary)">—</div></div>
+        <div class="set-kpi"><div class="k">Workspace Status</div><div class="v" id="csStatus" style="color:var(--green)">—</div></div>
+        <div class="set-kpi"><div class="k">Total Employees</div><div class="v" id="csEmpCount">0</div></div>
+        <div class="set-kpi"><div class="k">Admin &amp; HR Users</div><div class="v" id="csUserCount">0</div></div>
+      </div>
+
+      <div class="set-tabs" id="settingsTabBar">
+        <button type="button" class="set-tab ${activeSettingsTab === 'branding' ? 'active' : ''}" onclick="switchSettingsTab('branding', this)">🏢 Company &amp; Branding</button>
+        <button type="button" class="set-tab ${activeSettingsTab === 'invites' ? 'active' : ''}" onclick="switchSettingsTab('invites', this)">🔗 Team Invites &amp; Links</button>
+        <button type="button" class="set-tab ${activeSettingsTab === 'whatsapp' ? 'active' : ''}" onclick="switchSettingsTab('whatsapp', this)">💬 WhatsApp &amp; Notifications</button>
+      </div>
+
+      <form id="companySettingsForm" onsubmit="saveCompanySettings(event)">
+        <div class="formalert" id="csAlert" style="margin-bottom:14px"></div>
+
+        <div class="set-grid" id="setPane_branding" style="display:${activeSettingsTab === 'branding' ? 'grid' : 'none'}">
+          <div class="set-card">
+            <h3>Organization Details</h3>
+            <p class="set-sub">Shown across dashboards, payslips, offer letters, and employee portals.</p>
+            <div class="field">
+              <label>Company Name *</label>
+              <input type="text" id="csName" required minlength="2" placeholder="e.g. Acme Tech Pvt Ltd" />
+            </div>
+            <div class="field">
+              <label>Industry</label>
+              <input type="text" id="csIndustry" placeholder="e.g. Technology" />
+            </div>
+          </div>
+
+          <div class="set-card">
+            <h3>Brand Logo</h3>
+            <p class="set-sub">Appears in the sidebar, Employee Portal header, and public Careers page.</p>
+            <div style="display:flex;align-items:center;gap:16px;padding:16px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);flex-wrap:wrap">
+              <div id="csLogoBox" style="width:64px;height:64px;border-radius:14px;background:var(--soft);display:grid;place-items:center;overflow:hidden;font-size:26px;flex-shrink:0">🏢</div>
+              <div style="flex:1;min-width:160px">
+                <div style="font-size:13.5px;font-weight:700">Workspace Logo</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px">PNG, JPG, or WebP recommended</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                  <input type="file" id="csLogoFile" accept="image/*" style="display:none" onchange="handleCompanyLogoSelect(this)" />
+                  <button type="button" class="btn sm primary" onclick="document.getElementById('csLogoFile').click()">Upload Logo</button>
+                  <button type="button" class="btn sm danger" id="csLogoRemoveBtn" style="display:none" onclick="removeCompanyLogo()">Remove</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-grid" id="setPane_invites" style="display:${activeSettingsTab === 'invites' ? 'grid' : 'none'}">
+          <div class="set-card full">
+            <h3>Employee &amp; HR Workspace Onboarding</h3>
+            <p class="set-sub">Share your Company Code or Invite Link so HR managers and employees join your company automatically during login or registration.</p>
+            <div class="set-code-hero">
+              <div>
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Company Code</div>
+                <div class="set-code-val" id="csCodeDisplay">—</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn sm" onclick="copyCompanyCode()">📋 Copy Code</button>
+                <button type="button" class="btn sm primary" onclick="copyEmployeeInviteLink()">🔗 Copy Invite Link</button>
+                <button type="button" class="btn sm" style="background:#dcfce7;color:#15803d;border-color:#86efac" onclick="shareInviteWhatsApp()">💬 Share on WhatsApp</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Direct Team Invite URL</label>
+              <div class="set-copy-row">
+                <input type="text" id="csInviteUrl" readonly onclick="this.select()" />
+                <button type="button" class="btn sm" onclick="copyEmployeeInviteLink()">Copy URL</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Public Careers Page URL</label>
+              <div class="set-copy-row">
+                <input type="text" id="csCareersUrl" readonly onclick="this.select()" />
+                <button type="button" class="btn sm" onclick="copyCareersPageLink()">Copy</button>
+                <a class="btn sm primary" id="csCareersOpenBtn" href="/careers" target="_blank" rel="noopener">Open Page ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-grid" id="setPane_whatsapp" style="display:${activeSettingsTab === 'whatsapp' ? 'grid' : 'none'}">
+          <div class="set-card">
+            <h3>WhatsApp Cloud Integration <span class="pill" style="background:var(--green-soft);color:var(--green)">Optional</span></h3>
+            <p class="set-sub">1-click WhatsApp links work free without configuration. Add Meta Cloud API credentials below for automated background alerts.</p>
+            <div class="field">
+              <label>Company WhatsApp Number</label>
+              <input type="text" id="csWaNum" placeholder="e.g. +91 98765 43210" />
+            </div>
+            <div class="field">
+              <label>Meta Phone Number ID</label>
+              <input type="text" id="csWaPhoneId" placeholder="Optional Cloud API Phone ID" />
+            </div>
+            <div class="field">
+              <label style="display:flex;justify-content:space-between;align-items:center">
+                <span>Meta Cloud API Access Token</span>
+                <span id="csWaTokenHint" style="font-size:11px;font-weight:700"></span>
+              </label>
+              <input type="password" id="csWaToken" autocomplete="off" placeholder="Leave blank to keep existing token" />
+            </div>
+          </div>
+
+          <div class="set-card">
+            <h3>Automated Alerts &amp; Activity Bell</h3>
+            <p class="set-sub">Control real-time activity notifications and automated WhatsApp triggers across your organization.</p>
+            <label style="display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer">
+              <input type="checkbox" id="csWaAuto" style="width:18px;height:18px;margin-top:2px;accent-color:#16a34a;flex-shrink:0" />
+              <div>
+                <div style="font-size:13px;font-weight:700">Auto-send WhatsApp alerts</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px">Trigger WhatsApp notifications on Leave Approval, Salary Disbursal &amp; Digital HR Letters.</div>
+              </div>
+            </label>
+            <div style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft-2)">
+              <div style="font-size:13px;font-weight:700;color:var(--green)">✓ Real-Time In-App Activity Notifications Active</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px">All employee check-ins, attendance marks, leave requests, approvals, payroll payouts, tasks, expenses &amp; tickets notify the bell center live.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-foot-bar" style="margin-top:18px">
+          <button type="button" class="btn" onclick="switchDashboardMode('overview')">Cancel</button>
+          <button type="submit" class="btn primary" id="csSaveBtn">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+async function openCompanySettings(tab = 'branding') {
   pendingCompanyLogo = undefined;
+  switchDashboardMode('settings', tab);
   const alertEl = $('#csAlert');
   if (alertEl) { alertEl.textContent = ''; alertEl.className = 'formalert'; }
-  overlay.classList.add('open');
 
   try {
     const info = await api('/api/auth/company-info');
@@ -2642,30 +3340,45 @@ async function openCompanySettings() {
       currentCompanyData = info.company;
       const c = info.company;
       const st = info.stats || {};
-      $('#csCodeDisplay').textContent = c.company_code || 'COMP01';
-      $('#csInviteUrl').value = `${location.origin}/login?company=${encodeURIComponent(c.company_code || 'COMP01')}`;
-      $('#csName').value = c.name || '';
-      $('#csIndustry').value = c.industry || 'Technology';
-      $('#csPlan').textContent = c.plan || 'Pro';
-      $('#csStatus').textContent = c.status || 'Active';
-      $('#csStatus').style.color = c.status === 'Suspended' ? 'var(--red)' : 'var(--green)';
-      $('#csEmpCount').textContent = st.employee_count ?? 0;
-      $('#csUserCount').textContent = st.user_count ?? 0;
-      if (c.logo_url) {
-        $('#csLogoBox').innerHTML = `<img src="${esc(c.logo_url)}" style="width:100%;height:100%;object-fit:cover" />`;
-        $('#csLogoRemoveBtn').style.display = 'inline-flex';
-      } else {
-        $('#csLogoBox').textContent = '🏢';
-        $('#csLogoRemoveBtn').style.display = 'none';
+      if ($('#csCodeDisplay')) $('#csCodeDisplay').textContent = c.company_code || 'COMP01';
+      if ($('#csInviteUrl')) $('#csInviteUrl').value = `${location.origin}/login?company=${encodeURIComponent(c.company_code || 'COMP01')}`;
+      const carUrl = `${location.origin}/careers/${encodeURIComponent(c.company_code || 'COMP01')}`;
+      if ($('#csCareersUrl')) $('#csCareersUrl').value = carUrl;
+      if ($('#csCareersOpenBtn')) $('#csCareersOpenBtn').href = carUrl;
+      if ($('#csName')) $('#csName').value = c.name || '';
+      if ($('#csIndustry')) $('#csIndustry').value = c.industry || 'Technology';
+      if ($('#csWaNum')) $('#csWaNum').value = c.whatsapp_number || '';
+      if ($('#csWaPhoneId')) $('#csWaPhoneId').value = c.whatsapp_phone_id || '';
+      if ($('#csWaToken')) $('#csWaToken').value = '';
+      if ($('#csWaTokenHint')) {
+        $('#csWaTokenHint').textContent = c.has_whatsapp_token ? '✓ Token configured' : 'Not set (free links active)';
+        $('#csWaTokenHint').style.color = c.has_whatsapp_token ? 'var(--green)' : 'var(--muted)';
+      }
+      if ($('#csWaAuto')) $('#csWaAuto').checked = !!c.whatsapp_auto_alerts;
+      if ($('#csPlan')) $('#csPlan').textContent = c.plan || 'Pro';
+      if ($('#csStatus')) {
+        $('#csStatus').textContent = c.status || 'Active';
+        $('#csStatus').style.color = c.status === 'Suspended' ? 'var(--red)' : 'var(--green)';
+      }
+      if ($('#csEmpCount')) $('#csEmpCount').textContent = st.employee_count ?? 0;
+      if ($('#csUserCount')) $('#csUserCount').textContent = st.user_count ?? 0;
+      if ($('#csLogoBox')) {
+        if (c.logo_url) {
+          $('#csLogoBox').innerHTML = `<img src="${esc(c.logo_url)}" style="width:100%;height:100%;object-fit:cover" />`;
+          if ($('#csLogoRemoveBtn')) $('#csLogoRemoveBtn').style.display = 'inline-flex';
+        } else {
+          $('#csLogoBox').textContent = '🏢';
+          if ($('#csLogoRemoveBtn')) $('#csLogoRemoveBtn').style.display = 'none';
+        }
       }
     }
   } catch (err) {
-    if (alertEl) { alertEl.textContent = err.message; alertEl.className = 'formalert err'; }
+    if (alertEl) { alertEl.textContent = err.message; alertEl.className = 'formalert show'; }
   }
 }
 
 function closeCompanySettings() {
-  $('#companySettingsOverlay')?.classList.remove('open');
+  if (dashboardMode === 'settings') switchDashboardMode('overview');
 }
 
 function copyCompanyCode() {
@@ -2679,7 +3392,35 @@ function copyEmployeeInviteLink() {
   const url = $('#csInviteUrl')?.value;
   if (!url) return;
   navigator.clipboard?.writeText(url);
-  toast('Employee/HR invite link copied! Share this link to let teammates join your company.');
+  toast('Employee/HR invite link copied!');
+}
+
+function copyCareersPageLink() {
+  const url = $('#csCareersUrl')?.value;
+  if (!url) return;
+  navigator.clipboard?.writeText(url);
+  toast('Public Careers Page link copied!');
+}
+
+function shareInviteWhatsApp() {
+  const url = $('#csInviteUrl')?.value;
+  const code = $('#csCodeDisplay')?.textContent?.trim() || '';
+  const cname = $('#csName')?.value?.trim() || currentCompanyData?.name || 'our company';
+  if (!url) return;
+  const text = `Hi! Please join *${cname}* on WorkPulse HRMS.\n\nCompany Code: *${code}*\nJoin Link: ${url}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
+function openEmployeeWhatsApp(empId) {
+  const emp = all.find(x => Number(x.id) === Number(empId));
+  if (!emp) return;
+  let digits = String(emp.phone || '').replace(/[^\d]/g, '').replace(/^0+/, '');
+  if (digits.length === 10) digits = '91' + digits;
+  const cur = JSON.parse(localStorage.getItem('current_user') || '{}');
+  const cname = currentCompanyData?.name || cur.company_name || 'WorkPulse';
+  const msg = `Hi ${emp.full_name}, this is a quick update from ${cname} via WorkPulse.`;
+  const url = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank', 'noopener');
 }
 
 async function saveCompanySettings(e) {
@@ -2691,23 +3432,29 @@ async function saveCompanySettings(e) {
   if (alertEl) { alertEl.textContent = ''; alertEl.className = 'formalert'; }
 
   try {
+    const payload = {
+      name: $('#csName').value.trim(),
+      industry: $('#csIndustry').value.trim(),
+      logo: pendingCompanyLogo,
+      whatsapp_number: $('#csWaNum').value.trim(),
+      whatsapp_phone_id: $('#csWaPhoneId').value.trim(),
+      whatsapp_auto_alerts: $('#csWaAuto').checked
+    };
+    const tok = $('#csWaToken').value.trim();
+    if (tok) payload.whatsapp_api_token = tok;
+
     const res = await api('/api/auth/company-info', {
       method: 'PUT',
-      body: JSON.stringify({
-        name: $('#csName').value.trim(),
-        industry: $('#csIndustry').value.trim(),
-        logo: pendingCompanyLogo
-      })
+      body: JSON.stringify(payload)
     });
     await syncWorkspaceBanner();
-    if (!selectedId) renderOverview();
+    loadActivityNotifications(false);
     toast(res.message || 'Company settings updated!');
-    closeCompanySettings();
   } catch (err) {
-    if (alertEl) { alertEl.textContent = err.message; alertEl.className = 'formalert err'; }
+    if (alertEl) { alertEl.textContent = err.message; alertEl.className = 'formalert show'; }
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Save Company Settings';
+    btn.textContent = 'Save Settings';
   }
 }
 
@@ -2724,44 +3471,80 @@ async function syncWorkspaceBanner() {
       cur.company_plan = info.company.plan;
       cur.company_logo = info.company.logo_url || null;
       localStorage.setItem('current_user', JSON.stringify(cur));
-      const sideLogo = $('.side .logo');
+      const sideLogo = $('#sbAvatar');
       if (sideLogo) {
         if (info.company.logo_url) {
           sideLogo.innerHTML = `<img src="${esc(info.company.logo_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;background:#fff" />`;
         } else {
-          sideLogo.textContent = (info.company.name || 'E').charAt(0).toUpperCase();
+          sideLogo.textContent = (cur.full_name || info.company.name || 'W').charAt(0).toUpperCase();
         }
       }
+      if ($('#sbUserName')) $('#sbUserName').textContent = cur.full_name || info.company.name || 'Workspace';
+      if ($('#sbRoleLabel')) $('#sbRoleLabel').textContent = (cur.role || 'admin').replace('_', ' ');
+      if ($('#wsTopTitle')) $('#wsTopTitle').textContent = info.company.name || 'WorkPulse';
+      if ($('#wsCodePill')) $('#wsCodePill').textContent = info.company.company_code || 'COMP01';
+      if ($('#sbCareersLink')) $('#sbCareersLink').href = `/careers/${encodeURIComponent(info.company.company_code || 'COMP01')}`;
+      if ($('#profCareersLink')) $('#profCareersLink').href = `/careers/${encodeURIComponent(info.company.company_code || 'COMP01')}`;
       const crumb = $('#wsCompanyCrumb');
       if (crumb) crumb.textContent = `${info.company.name} (${info.company.company_code})`;
       if (cur.role === 'super_admin' && $('#navSaasAdmin')) {
-        $('#navSaasAdmin').style.display = 'grid';
+        $('#navSaasAdmin').style.display = 'flex';
       }
       if (['admin', 'super_admin'].includes(cur.role) && $('#navCompanySettings')) {
-        $('#navCompanySettings').style.display = 'grid';
+        $('#navCompanySettings').style.display = 'flex';
       }
     }
   } catch (_) {}
 }
 
 (async function init() {
-  await syncWorkspaceBanner();
-  await load(false);
+  const appEl = $('#app');
+  appEl?.addEventListener('click', (e) => {
+    if (appEl.classList.contains('mob-side') && !e.target.closest('#mainSidebar') && !e.target.closest('.mob-menu-btn')) {
+      appEl.classList.remove('mob-side');
+    }
+  });
+  $('#mainSidebar')?.querySelectorAll('.nav:not(#navEmployeesBtn), .sb-sub-item').forEach(el => {
+    el.addEventListener('click', () => appEl?.classList.remove('mob-side'));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      appEl?.classList.remove('mob-side');
+      $('#notifPop')?.classList.remove('open');
+    }
+  });
+
   const urlParams = new URLSearchParams(location.search);
   const eid = urlParams.get('edit');
   const sel = urlParams.get('select');
+  const modeParam = urlParams.get('mode');
+  const settingsParam = urlParams.get('settings');
+  if (modeParam === 'add-employee') {
+    location.replace('/employees/add');
+    return;
+  }
+
+  renderOverview($('#detail'));
+  await syncWorkspaceBanner();
+  loadActivityNotifications(false);
+  await load(false);
   if (sel) {
     const emp = all.find(e => e.id === +sel);
     if (emp) {
       selectedId = emp.id;
-      renderList();
-      renderDetail();
-      $('#app').classList.add('show-detail');
+      switchDashboardMode('employees');
     }
   } else if (eid) {
     const emp = all.find(e => e.id === +eid);
     history.replaceState(null, '', '/dashboard');
-    if (emp) { selectedId = emp.id; renderList(); renderDetail(); openForm(emp); }
+    if (emp) { selectedId = emp.id; switchDashboardMode('employees'); openForm(emp); }
+  } else if (modeParam === 'employees') {
+    history.replaceState(null, '', '/dashboard');
+    switchDashboardMode('employees');
+    if (urlParams.get('import') === '1') $('#bulkImportOverlay')?.classList.add('open');
+  } else if (settingsParam === '1') {
+    history.replaceState(null, '', '/dashboard');
+    openCompanySettings();
   }
 })();
 </script>

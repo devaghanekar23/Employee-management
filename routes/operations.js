@@ -340,7 +340,7 @@ router.get('/expenses', async (req, res) => {
 
 router.post('/expenses', async (req, res) => {
   try {
-    const { employee_id = null, title = '', category = 'Other', amount = 0, expense_date = '', description = '', receipt = null } = req.body;
+    const { employee_id = null, title = '', category = 'Other', amount = 0, expense_date = '', payroll_month = '', description = '', receipt = null } = req.body;
     const pool = getPool();
     const cid = req.user.company_id || 1;
     const targetEmpId = isPriv(req) && employee_id ? Number(employee_id) : await resolveMyEmpId(pool, req);
@@ -349,10 +349,13 @@ router.post('/expenses', async (req, res) => {
       return res.status(400).json({ message: 'Title, valid amount, and expense date are required.' });
     }
     const receiptUrl = receipt && receipt.base64 ? await saveReceiptFile(receipt) : null;
+    const targetMonth = /^\d{4}-\d{2}$/.test(String(payroll_month).trim())
+      ? String(payroll_month).trim()
+      : String(expense_date).slice(0, 7);
     const [ins] = await pool.query(
-      `INSERT INTO expenses (company_id, employee_id, title, category, amount, expense_date, receipt_url, description, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')`,
-      [cid, targetEmpId, title.trim(), category, Number(amount), expense_date, receiptUrl, (description || '').trim() || null]
+      `INSERT INTO expenses (company_id, employee_id, title, category, amount, expense_date, payroll_month, reimbursement_status, receipt_url, description, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'Not Synced', ?, ?, 'Pending')`,
+      [cid, targetEmpId, title.trim(), category, Number(amount), expense_date, targetMonth, receiptUrl, (description || '').trim() || null]
     );
     await logAudit(pool, req, { action: 'SUBMIT_EXPENSE', entityType: 'expense', entityId: ins.insertId, details: `${title.trim()} (${amount})` });
     res.status(201).json({ message: 'Expense claim submitted for approval!', id: ins.insertId });
@@ -363,7 +366,7 @@ router.post('/expenses', async (req, res) => {
 
 router.put('/expenses/:id/status', requireAuth(['admin', 'hr', 'super_admin']), async (req, res) => {
   try {
-    const { status, admin_remark = '' } = req.body;
+    const { status, admin_remark = '', queue_for_payroll = false, payroll_month = '' } = req.body;
     if (!['Pending', 'Approved', 'Rejected', 'Reimbursed'].includes(status)) {
       return res.status(400).json({ message: 'Invalid expense status.' });
     }
@@ -371,18 +374,60 @@ router.put('/expenses/:id/status', requireAuth(['admin', 'hr', 'super_admin']), 
     const cid = req.user.company_id || 1;
     const [[ex]] = await pool.query('SELECT * FROM expenses WHERE id = ? AND company_id = ?', [req.params.id, cid]);
     if (!ex) return res.status(404).json({ message: 'Expense not found.' });
+
+    const cleanMonth = /^\d{4}-\d{2}$/.test(String(payroll_month).trim())
+      ? String(payroll_month).trim()
+      : (ex.payroll_month || String(ex.expense_date).slice(0, 7));
+
+    let reimbStatus = ex.reimbursement_status || 'Not Synced';
+    let nextPayrollId = ex.payroll_id || null;
+    if (status === 'Approved' && queue_for_payroll) {
+      reimbStatus = 'Queued for Payroll';
+    } else if (status === 'Reimbursed') {
+      reimbStatus = 'Paid in Payroll';
+    } else if (status === 'Rejected' || status === 'Pending') {
+      reimbStatus = 'Not Synced';
+      nextPayrollId = null;
+    }
+
     await pool.query(
-      'UPDATE expenses SET status = ?, admin_remark = ? WHERE id = ? AND company_id = ?',
-      [status, (admin_remark || '').trim() || null, ex.id, cid]
+      'UPDATE expenses SET status = ?, admin_remark = ?, reimbursement_status = ?, payroll_month = ?, payroll_id = ? WHERE id = ? AND company_id = ?',
+      [status, (admin_remark || '').trim() || null, reimbStatus, cleanMonth, nextPayrollId, ex.id, cid]
     );
+    const syncNote = reimbStatus === 'Queued for Payroll' ? ` Queued for ${cleanMonth} Payroll reimbursement.` : '';
     await pool.query(
       "INSERT INTO notifications (company_id, employee_id, title, message, type, link_url) VALUES (?, ?, ?, ?, 'info', '/operations?tab=expenses')",
-      [cid, ex.employee_id, `Expense ${status}`, `Your expense "${ex.title}" (₹${ex.amount}) was marked ${status}.`]
+      [cid, ex.employee_id, `Expense ${status}`, `Your expense "${ex.title}" (₹${ex.amount}) was marked ${status}.${syncNote}`]
     ).catch(() => {});
-    await logAudit(pool, req, { action: 'UPDATE_EXPENSE_STATUS', entityType: 'expense', entityId: ex.id, details: `${ex.title} → ${status}` });
-    res.json({ message: `Expense marked as ${status}.` });
+    await logAudit(pool, req, { action: 'UPDATE_EXPENSE_STATUS', entityType: 'expense', entityId: ex.id, details: `${ex.title} → ${status} (${reimbStatus})` });
+    res.json({ message: reimbStatus === 'Queued for Payroll' ? `Approved & queued for ${cleanMonth} Payroll!` : `Expense marked as ${status}.` });
   } catch (err) {
     res.status(500).json({ message: 'Could not update expense status.' });
+  }
+});
+
+router.put('/expenses/:id/sync-payroll', requireAuth(['admin', 'hr', 'super_admin']), async (req, res) => {
+  try {
+    const pool = getPool();
+    const cid = req.user.company_id || 1;
+    const [[ex]] = await pool.query('SELECT * FROM expenses WHERE id = ? AND company_id = ?', [req.params.id, cid]);
+    if (!ex) return res.status(404).json({ message: 'Expense not found.' });
+    if (ex.status === 'Rejected') return res.status(400).json({ message: 'Rejected expenses cannot be synced to payroll.' });
+    if (ex.reimbursement_status === 'Paid in Payroll') return res.status(400).json({ message: 'Expense already paid in payroll.' });
+
+    const reqMonth = String(req.body.payroll_month || '').trim();
+    const targetMonth = /^\d{4}-\d{2}$/.test(reqMonth)
+      ? reqMonth
+      : (ex.payroll_month || new Date().toISOString().slice(0, 7));
+
+    await pool.query(
+      "UPDATE expenses SET status = 'Approved', reimbursement_status = 'Queued for Payroll', payroll_month = ? WHERE id = ? AND company_id = ?",
+      [targetMonth, ex.id, cid]
+    );
+    await logAudit(pool, req, { action: 'QUEUE_EXPENSE_PAYROLL', entityType: 'expense', entityId: ex.id, details: `${ex.title} → ${targetMonth}` });
+    res.json({ message: `Expense queued for ${targetMonth} Payroll run!` });
+  } catch (err) {
+    res.status(500).json({ message: 'Could not queue expense for payroll.' });
   }
 });
 

@@ -2,6 +2,7 @@ const express = require('express');
 const { getPool } = require('../config/db');
 const { requireAuth, formatNameFromEmail } = require('../utils/auth');
 const { processAvatar } = require('./employees');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 
@@ -367,6 +368,12 @@ router.post('/check-in', async (req, res) => {
       "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, 'Checked In', ?, 'attendance')",
       [cid, empId, `You successfully clocked in today at ${timeStr}. Have a productive day!`]
     );
+    await logAudit(pool, req, {
+      action: 'SELF_CHECK_IN',
+      entityType: 'attendance',
+      entityId: empId,
+      details: `${req.user.full_name || 'Employee'} clocked in at ${timeStr}`
+    });
 
     res.json({
       message: `Checked in successfully at ${timeStr}!`,
@@ -432,6 +439,12 @@ router.post('/check-out', async (req, res) => {
       "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, 'Checked Out', ?, 'attendance')",
       [cid, empId, `You checked out at ${timeStr}. Total time recorded: ${hoursWorked} hours.`]
     );
+    await logAudit(pool, req, {
+      action: 'SELF_CHECK_OUT',
+      entityType: 'attendance',
+      entityId: empId,
+      details: `${req.user.full_name || 'Employee'} clocked out at ${timeStr} (${hoursWorked} hrs)`
+    });
 
     res.json({
       message: `Checked out successfully at ${timeStr}! Total work: ${hoursWorked} hrs.`,
@@ -553,6 +566,12 @@ router.post('/leaves', async (req, res) => {
        VALUES (?, ?, 'Leave Submitted', ?, 'leave')`,
       [cid, empId, `Your ${leave_type} request for ${diffDays} day(s) (${start_date} to ${end_date}) has been submitted for HR approval.`]
     );
+    await logAudit(pool, req, {
+      action: 'SUBMIT_LEAVE',
+      entityType: 'leave',
+      entityId: result.insertId,
+      details: `${req.user.full_name || 'Employee'} requested ${diffDays}d ${leave_type} (${start_date} to ${end_date})`
+    });
 
     res.status(201).json({
       message: `Leave application for ${diffDays} day(s) submitted successfully.`,

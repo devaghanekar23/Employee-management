@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>HR Suite · Recruitment, Onboarding, Holidays, Policies, Helpdesk &amp; Audit</title>
+<link rel="stylesheet" href="/css/wp-responsive.css" />
 <style>
 :root{
   --bg:#f4f7fb;--panel:#ffffff;--soft:#eef2f7;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
@@ -131,7 +132,18 @@ tr:last-child td{border-bottom:none}
         <h2>Job Openings &amp; Candidate Pipeline (ATS)</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn sm" onclick="openModal('jobModal')">+ Post Job Opening</button>
-          <button class="btn primary sm" onclick="openModal('candModal')">+ Add Candidate</button>
+          <button class="btn primary sm" onclick="openCandidateModal()">+ Add Candidate</button>
+        </div>
+      </div>
+      <div id="careersShareBar" style="background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div style="min-width:220px;flex:1">
+          <div style="font-size:11.5px;font-weight:800;color:var(--primary);text-transform:uppercase;letter-spacing:.04em">🌐 Public Company Careers Page</div>
+          <div id="careersLinkText" style="font-size:12.5px;color:var(--muted);font-family:ui-monospace,Consolas,monospace;word-break:break-all;margin-top:2px">—</div>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button type="button" class="btn sm" onclick="copyCareersLink()">📋 Copy Careers Link</button>
+          <a class="btn sm" id="openCareersBtn" href="/careers" target="_blank" rel="noopener">🔗 Open Page</a>
+          <button type="button" class="btn sm" style="background:#dcfce7;color:#15803d;border-color:#86efac" onclick="shareCareersWhatsApp()">💬 Share WhatsApp</button>
         </div>
       </div>
       <div class="grid-2" style="margin-bottom:16px">
@@ -231,7 +243,14 @@ tr:last-child td{border-bottom:none}
   <div class="modal">
     <div class="m-head"><h3>Add Candidate</h3><button class="btn sm" onclick="closeModal('candModal')">×</button></div>
     <form onsubmit="submitCandidate(event)">
-      <div class="fg"><label>Job Opening *</label><select id="c_job" required></select></div>
+      <div class="fg">
+        <label>Job Opening *</label>
+        <select id="c_job" required></select>
+        <div id="c_job_empty_hint" style="display:none;margin-top:8px;padding:10px 12px;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:12.5px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span>Pehle ek <strong>Job Opening</strong> post karein, tabhi dropdown mein list aayegi.</span>
+          <button type="button" class="btn sm primary" onclick="jumpToPostJobFromCand()">+ Post Job Opening</button>
+        </div>
+      </div>
       <div class="fg"><label>Full Name *</label><input id="c_name" required /></div>
       <div class="grid-2">
         <div class="fg"><label>Email *</label><input type="email" id="c_email" required /></div>
@@ -371,7 +390,8 @@ tr:last-child td{border-bottom:none}
   <div class="modal" style="max-width:720px;max-height:92vh;overflow-y:auto">
     <div class="m-head">
       <h3 id="lvTitle">Letter Preview</h3>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" id="lvWaBtn" style="background:#dcfce7;color:#15803d;border-color:#86efac;display:none" onclick="shareCurrentLetterWhatsApp()">💬 Share WhatsApp</button>
         <button class="btn sm primary" onclick="printCurrentLetter()">🖨️ Print / Save PDF</button>
         <button class="btn sm" onclick="closeModal('letterViewModal')">×</button>
       </div>
@@ -447,12 +467,20 @@ async function init() {
       document.querySelectorAll('.admin-strict').forEach(el => el.style.display = 'none');
     }
     document.getElementById('wsChip').textContent = `🏢 ${currentUser.company_name || 'Organization'} · ${currentUser.company_code || 'COMP01'}`;
+    const careersUrl = `${location.origin}/careers/${encodeURIComponent(currentUser.company_code || 'COMP01')}`;
+    const clText = document.getElementById('careersLinkText');
+    const clBtn = document.getElementById('openCareersBtn');
+    if (clText) clText.textContent = careersUrl;
+    if (clBtn) clBtn.href = careersUrl;
     if (currentUser.company_logo) {
       document.getElementById('sideBrand').innerHTML = `<img src="${esc(currentUser.company_logo)}" alt="Logo" />`;
     }
     const { employees } = await api('/api/ops/employees-mini');
-    const opts = '<option value="">-- Select Employee --</option>' +
-      (employees || []).map(e => `<option value="${e.id}">${esc(e.full_name)} (${esc(e.emp_code)})</option>`).join('');
+    const empList = employees || [];
+    const opts = (empList.length
+      ? '<option value="">-- Select Employee --</option>'
+      : '<option value="">-- No Employees Yet (Add an employee first) --</option>') +
+      empList.map(e => `<option value="${e.id}">${esc(e.full_name)} (${esc(e.emp_code)})</option>`).join('');
     document.querySelectorAll('.emp-select').forEach(sel => sel.innerHTML = opts);
   } catch (err) { toast(err.message); }
 
@@ -465,11 +493,60 @@ async function init() {
 }
 
 /* 7. RECRUITMENT */
+let cachedJobs = [];
+let returnToCandAfterJob = false;
+
+function syncCandidateJobSelect(selectJobId = null) {
+  const sel = document.getElementById('c_job');
+  const hint = document.getElementById('c_job_empty_hint');
+  if (!sel) return;
+  if (!cachedJobs.length) {
+    sel.innerHTML = '<option value="">-- No Job Openings Found (Post one first) --</option>';
+    if (hint) hint.style.display = 'flex';
+  } else {
+    if (hint) hint.style.display = 'none';
+    const placeholder = cachedJobs.length > 1 ? '<option value="">-- Select Job Opening --</option>' : '';
+    sel.innerHTML = placeholder + cachedJobs.map(j => `<option value="${j.id}">${esc(j.title)} (${esc(j.department)})</option>`).join('');
+    if (selectJobId) sel.value = String(selectJobId);
+    else if (cachedJobs.length === 1) sel.value = String(cachedJobs[0].id);
+  }
+}
+
+async function openCandidateModal() {
+  if (!cachedJobs.length) {
+    await loadRecruitment();
+  }
+  syncCandidateJobSelect();
+  openModal('candModal');
+}
+
+function jumpToPostJobFromCand() {
+  returnToCandAfterJob = true;
+  closeModal('candModal');
+  openModal('jobModal');
+}
+
+function copyCareersLink() {
+  const url = document.getElementById('careersLinkText')?.textContent?.trim();
+  if (!url || url === '—') return;
+  navigator.clipboard?.writeText(url);
+  toast('Public Careers link copied! Share this on LinkedIn / WhatsApp.');
+}
+
+function shareCareersWhatsApp() {
+  const url = document.getElementById('careersLinkText')?.textContent?.trim();
+  const cname = currentUser?.company_name || 'Our Company';
+  if (!url || url === '—') return;
+  const msg = `🚀 We are hiring at *${cname}*!\nView open roles and apply directly with your resume here:\n${url}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+}
+
 async function loadRecruitment() {
   if (!isPriv) return;
   try {
     const [{ jobs }, { candidates }] = await Promise.all([api('/api/hr/jobs'), api('/api/hr/candidates')]);
-    document.getElementById('c_job').innerHTML = (jobs || []).map(j => `<option value="${j.id}">${esc(j.title)} (${esc(j.department)})</option>`).join('');
+    cachedJobs = jobs || [];
+    syncCandidateJobSelect();
     document.getElementById('jobsList').innerHTML = jobs.length ? jobs.map(j => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
         <div><strong>${esc(j.title)}</strong> <span class="badge ${j.status === 'Open' ? 'b-ok' : 'b-bad'}">${esc(j.status)}</span><br/>
@@ -477,10 +554,14 @@ async function loadRecruitment() {
         <button class="btn sm bad" onclick="deleteJob(${j.id})">×</button>
       </div>`).join('') : '<div class="empty">No job openings posted yet.</div>';
 
-    document.getElementById('candsTable').innerHTML = candidates.length ? `<table><thead><tr><th>Candidate</th><th>Role</th><th>Stage</th><th>Action</th></tr></thead><tbody>` +
+    document.getElementById('candsTable').innerHTML = candidates.length ? `<table><thead><tr><th>Candidate</th><th>Role</th><th>Resume</th><th>Stage</th><th>Action</th></tr></thead><tbody>` +
       candidates.map(c => `<tr>
-        <td><strong>${esc(c.full_name)}</strong><br/><small style="color:var(--muted)">${esc(c.email)}</small></td>
+        <td><strong>${esc(c.full_name)}</strong> ${c.source === 'Careers Portal' ? '<span class="badge b-info" style="font-size:10px">🌐 Portal</span>' : ''}<br/><small style="color:var(--muted)">${esc(c.email)} · ${esc(c.experience || '')}</small></td>
         <td>${esc(c.job_title)}</td>
+        <td style="white-space:nowrap">
+          ${c.resume_url ? `<a class="btn sm" href="${esc(c.resume_url)}" target="_blank" rel="noopener">📄 Resume</a>` : '<span style="color:var(--muted);font-size:12px">—</span>'}
+          ${c.portfolio_url ? `<a class="btn sm" href="${esc(c.portfolio_url)}" target="_blank" rel="noopener" title="Portfolio / LinkedIn">🔗</a>` : ''}
+        </td>
         <td><select onchange="updateCandStage(${c.id},this.value)" ${c.hired_employee_id ? 'disabled' : ''} style="padding:4px 7px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:12px">
           ${['Applied', 'Screening', 'Interview', 'Offered', 'Hired', 'Rejected'].map(s => `<option ${c.stage === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select></td>
@@ -504,7 +585,13 @@ async function submitJob(e) {
         location: document.getElementById('j_loc').value
       })
     });
-    toast(r.message); closeModal('jobModal'); e.target.reset(); loadRecruitment();
+    toast(r.message); closeModal('jobModal'); e.target.reset();
+    await loadRecruitment();
+    if (returnToCandAfterJob) {
+      returnToCandAfterJob = false;
+      syncCandidateJobSelect(r.id);
+      openModal('candModal');
+    }
   } catch (err) { toast(err.message); }
 }
 async function submitCandidate(e) {
@@ -695,6 +782,7 @@ async function loadAuditLogs() {
 
 /* 12. DIGITAL HR LETTERS & CANVAS E-SIGN */
 let cachedLetters = [];
+let activeViewLetter = null;
 const sigHasInk = {};
 
 function setupSigCanvas(canvasId) {
@@ -808,6 +896,9 @@ async function submitIssueLetter(e) {
 function viewLetter(id) {
   const l = cachedLetters.find(x => x.id === id);
   if (!l) return;
+  activeViewLetter = l;
+  const waBtn = document.getElementById('lvWaBtn');
+  if (waBtn) waBtn.style.display = 'inline-flex';
   document.getElementById('lvTitle').textContent = `${l.letter_type} (${l.reference_no})`;
   const logoHtml = l.company_logo
     ? `<img src="${esc(l.company_logo)}" alt="Logo" style="height:48px;width:auto;object-fit:contain" />`
@@ -829,7 +920,7 @@ function viewLetter(id) {
     </div>
     <h2 style="text-align:center;font-size:18px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:18px;font-family:sans-serif;color:#1e3a8a">${esc(l.letter_type)}</h2>
     <div style="white-space:pre-line;font-size:14px;color:#1e293b;margin-bottom:28px">${esc(l.body_text)}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid #e2e8f0;padding-top:18px;font-family:sans-serif">
+    <div class="wp-grid-responsive" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid #e2e8f0;padding-top:18px;font-family:sans-serif">
       <div>
         <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase">Authorized Signatory</div>
         ${l.hr_signature_data ? `<img src="${l.hr_signature_data}" style="height:56px;margin:6px 0;display:block" />` : '<div style="height:40px"></div>'}
@@ -844,6 +935,17 @@ function viewLetter(id) {
     </div>
   `;
   openModal('letterViewModal');
+}
+
+function shareCurrentLetterWhatsApp() {
+  const l = activeViewLetter;
+  if (!l) return;
+  let digits = String(l.employee_phone || '').replace(/[^\d]/g, '').replace(/^0+/, '');
+  if (digits.length === 10) digits = '91' + digits;
+  const portalUrl = `${location.origin}/hr-suite?tab=letters`;
+  const msg = `📜 *${l.letter_type}* (${l.reference_no})\nHi ${l.employee_name}, *${l.company_name}* has issued "${l.title}".\nReview & E-Sign on WorkPulse: ${portalUrl}`;
+  const url = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank', 'noopener');
 }
 
 function printCurrentLetter() {
@@ -881,5 +983,6 @@ async function deleteLetter(id) {
 
 init();
 </script>
+<script src="/js/unified-sidebar.js"></script>
 </body>
 </html>

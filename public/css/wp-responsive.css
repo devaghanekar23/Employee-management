@@ -1,0 +1,219 @@
+/* WorkPulse Shared Propjini Cloud UI Skin + Mobile Responsiveness & Fluid UX */
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+/* Propjini Light Cloud Palette for All Unified Module Pages */
+html:not([data-theme="dark"]) body.wp-sb-ready {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --soft: #f1f5f9;
+  --soft-2: #f8fafc;
+  --line: #e6eaf0;
+  --border: #e6eaf0;
+  --text: #1e293b;
+  --muted: #64748b;
+  --primary: #2563eb;
+  --primary-soft: #eff6ff;
+  --shadow: 0 2px 12px rgba(15, 23, 42, .04);
+  background: #f4f6f9 !important;
+  color: #1e293b;
+}
+
+body.wp-sb-ready .card,
+body.wp-sb-ready .panel,
+body.wp-sb-ready .stat,
+body.wp-sb-ready .kpi,
+body.wp-sb-ready .controls-card,
+body.wp-sb-ready .chart-box {
+  background: var(--panel, #ffffff);
+  border: 1px solid var(--line, #e6eaf0);
+  border-radius: 12px;
+  box-shadow: var(--shadow, 0 2px 12px rgba(15, 23, 42, .04));
+}
+
+body.wp-sb-ready .main {
+  padding: 20px 24px 56px;
+}
+
+body.wp-sb-ready .btn {
+  border-radius: 9px;
+}
+
+body.wp-sb-ready .btn.primary {
+  background: var(--primary, #2563eb);
+  border-color: var(--primary, #2563eb);
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+*, *::before, *::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, input, select, textarea, [role="button"],
+.btn, .tab, .nav, .item, .card, .wp-sb-item, .nav-tab {
+  touch-action: manipulation;
+}
+
+/* Momentum scrolling for tables & horizontal scrollers */
+.table-wrap, .tabs, .m-tabs, .nav-links, .nav-pills, .chips, .wp-ai-chips {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+/* Smooth active tap feedback */
+button:active:not(:disabled), .btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Clean custom thin scrollbars on desktop */
+@media (hover: hover) {
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+@media (max-width: 900px) {
+  .main, .ov-wrap, .container {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .card, .panel, .q-card {
+    min-width: 0;
+  }
+  .toolbar, .panel-head, .top-bar, .topbar, .actions-top, .topbar-actions {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .toolbar input, .toolbar select, .controls-card input, .controls-card select {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Prevent automatic viewport zoom on iOS Safari when focusing inputs */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="search"],
+  input[type="date"],
+  input[type="time"],
+  input[type="month"],
+  input:not([type]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Comfortable mobile touch targets */
+  .btn:not(.sm), button.tab, .nav-tab {
+    min-height: 40px;
+  }
+
+  /* Responsive panels, padding, and page headers */
+  .main {
+    padding: 14px 12px 84px !important;
+  }
+  .card, .panel {
+    padding: 14px 12px !important;
+    border-radius: 14px;
+  }
+  .topbar h1, .page-title h1 {
+    font-size: 19px !important;
+  }
+
+  /* Collapse multi-column forms and split grids cleanly on phones */
+  .grid, .grid-2, .grid-3, .form-row-2, .form-row-3, .f-row-2, .fg-row, .two, .two-col {
+    grid-template-columns: 1fr !important;
+  }
+  .wp-grid-responsive {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Better table cell readability on phones */
+  .table-wrap {
+    margin: 0 -4px;
+    padding: 0 4px;
+    border-radius: 10px;
+  }
+  table th, table td {
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
+
+  /* Full-width / sheet-friendly modals on mobile */
+  .modal-overlay, .overlay {
+    padding: 10px !important;
+    align-items: flex-end;
+  }
+  .modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 90dvh !important;
+    overflow-y: auto !important;
+    border-radius: 16px !important;
+  }
+  .m-head { padding: 14px 16px !important; }
+  .m-body { padding: 14px 16px !important; }
+  .m-foot { padding: 12px 16px !important; flex-wrap: wrap; }
+  .m-foot .btn { flex: 1 1 auto; }
+
+  /* Fullscreen-friendly toolbars */
+  .toolbar .grow, .toolbar input[type="search"], .toolbar input[type="text"] {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  /* Ensure toasts clear floating FABs cleanly */
+  #toast, .toast {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 70px !important;
+    text-align: center;
+  }
+
+  /* When ESS portal mobile bottom nav dock is active, lift floating AI FAB above dock */
+  body.has-bottom-dock .wp-ai-fab {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 12px !important;
+    height: 40px !important;
+    padding: 0 13px !important;
+  }
+  body.has-bottom-dock .wp-ai-drawer,
+  body.has-bottom-dock .wp-ai-drawer.max {
+    bottom: calc(122px + env(safe-area-inset-bottom, 0px)) !important;
+    height: 66dvh !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .stats, .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .stat, .kpi {
+    padding: 12px !important;
+  }
+  .stat .v, .kpi .val, .kpi .value {
+    font-size: 20px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

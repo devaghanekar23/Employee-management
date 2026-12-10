@@ -1,6 +1,7 @@
 const express = require('express');
 const { getPool } = require('../config/db');
 const { requireAuth } = require('../utils/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 router.use(requireAuth(['admin', 'hr', 'super_admin']));
@@ -71,7 +72,7 @@ router.post('/', async (req, res) => {
 
     const cid = req.user.company_id;
     const pool = getPool();
-    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    const [[empChk]] = await pool.query('SELECT id, full_name FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
     if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
 
     await pool.query(
@@ -80,6 +81,17 @@ router.post('/', async (req, res) => {
        ON DUPLICATE KEY UPDATE status = VALUES(status), notes = VALUES(notes)`,
       [cid, employee_id, cleanDate, status, notes || null]
     );
+
+    await pool.query(
+      "INSERT INTO notifications (company_id, employee_id, title, message, type, link_url) VALUES (?, ?, ?, ?, 'attendance', '/portal')",
+      [cid, employee_id, `Attendance: ${status}`, `Your attendance for ${cleanDate} was marked as ${status}.`]
+    );
+    await logAudit(pool, req, {
+      action: 'MARK_ATTENDANCE',
+      entityType: 'attendance',
+      entityId: employee_id,
+      details: `Marked ${empChk.full_name} as ${status} on ${cleanDate}`
+    });
 
     res.json({ message: `Attendance marked as ${status}.`, employee_id, date: cleanDate, status });
   } catch (err) {
@@ -113,6 +125,12 @@ router.post('/bulk', async (req, res) => {
        ON DUPLICATE KEY UPDATE status = VALUES(status)`,
       [values]
     );
+
+    await logAudit(pool, req, {
+      action: 'BULK_ATTENDANCE',
+      entityType: 'attendance',
+      details: `Marked all ${employees.length} employees as ${status} for ${cleanDate}`
+    });
 
     res.json({ message: `Marked all ${employees.length} employees as ${status} for ${cleanDate}.` });
   } catch (err) {

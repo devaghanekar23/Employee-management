@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Company Profile · WorkPulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/wp-responsive.css" />
+<style>
+:root{
+  --bg:#f4f6f9;--panel:#ffffff;--soft:#f1f5f9;--soft-2:#f8fafc;--text:#1e293b;--muted:#64748b;--line:#e6eaf0;
+  --primary:#2563eb;--primary-soft:#eff6ff;--green:#16a34a;--green-soft:#dcfce7;--red:#ef4444;--red-soft:#fef2f2;
+  --shadow:0 2px 12px rgba(15,23,42,.05);
+}
+[data-theme="dark"]{
+  --bg:#090e1a;--panel:#0f172a;--soft:#182235;--soft-2:#131b2e;--text:#f1f5f9;--muted:#94a3b8;--line:#1e293b;
+  --primary:#3b82f6;--primary-soft:rgba(59,130,246,.16);--green:#22c55e;--green-soft:rgba(34,197,94,.16);--red:#f43f5e;--red-soft:rgba(244,63,94,.16);
+  --shadow:0 4px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{display:grid;grid-template-columns:228px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line)}
+.main{padding:24px;max-width:1240px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.hero-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;
+  box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+}
+.hero-left{display:flex;align-items:center;gap:16px;min-width:0}
+.cp-logo{
+  width:70px;height:70px;border-radius:16px;background:linear-gradient(135deg,#2563eb,#06b6d4);
+  color:#fff;font-size:28px;font-weight:800;display:grid;place-items:center;overflow:hidden;flex-shrink:0;
+  border:2px solid var(--line);
+}
+.cp-logo img{width:100%;height:100%;object-fit:cover;background:#fff}
+.cp-title{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.cp-meta{font-size:13px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700}
+.b-blue{background:var(--primary-soft);color:var(--primary)}
+.b-green{background:var(--green-soft);color:var(--green)}
+.b-red{background:var(--red-soft);color:var(--red)}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.kpi .v{font-size:22px;font-weight:800;margin-top:6px;font-family:'JetBrains Mono',monospace}
+.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sub{font-size:12.5px;color:var(--muted);margin-top:-6px}
+.fg label{display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.fg input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:13.5px;font-family:inherit}
+.fg input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.bad{background:var(--red-soft);color:var(--red);border-color:rgba(239,68,68,.25)}
+.copy-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.copy-row input{flex:1;min-width:170px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.dept-row{display:grid;grid-template-columns:120px 1fr 44px;align-items:center;gap:12px;font-size:13px;font-weight:600}
+.bar-track{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--primary),#06b6d4);border-radius:99px}
+#toast{position:fixed;right:20px;bottom:20px;padding:11px 16px;border-radius:10px;background:var(--green);color:#fff;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:200}
+#toast.show{opacity:1}
+#toast.bad{background:var(--red)}
+@media(max-width:980px){.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="appShell">
+  <aside class="side"></aside>
+  <main class="main">
+    <div class="hero-card">
+      <div class="hero-left">
+        <div class="cp-logo" id="cpLogoHero">W</div>
+        <div>
+          <div class="cp-title" id="cpHeroName">Loading Organization...</div>
+          <div class="cp-meta">
+            <span id="cpHeroIndustry">Technology</span>
+            <span>·</span>
+            <span class="badge b-blue" id="cpHeroPlan">Pro Plan</span>
+            <span class="badge b-green" id="cpHeroStatus">Active</span>
+            <span class="badge b-blue" id="cpHeroCode" style="cursor:pointer" onclick="copyText(this.textContent, 'Company Code copied')">—</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn sm" id="cpCareersLink" href="/careers" target="_blank" rel="noopener">🌐 Public Careers Page ↗</a>
+        <a class="btn sm primary" href="/auth-settings">🔐 Auth &amp; Settings</a>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi"><div class="k">Total Employees</div><div class="v" id="stEmp">0</div></div>
+      <div class="kpi"><div class="k">Active Employees</div><div class="v" id="stActive" style="color:var(--green)">0</div></div>
+      <div class="kpi"><div class="k">HR &amp; Admin Users</div><div class="v" id="stUsers" style="color:var(--primary)">0</div></div>
+      <div class="kpi"><div class="k">Departments</div><div class="v" id="stDepts">0</div></div>
+    </div>
+
+    <div class="grid-2">
+      <form class="card" id="companyProfileForm" onsubmit="saveProfile(event)">
+        <h2>🏢 Organization Profile &amp; Branding</h2>
+        <p class="sub">Details shown on payslips, HR digital letters, careers page, and workspace headers.</p>
+        <div class="fg">
+          <label>Company Name *</label>
+          <input type="text" id="cpName" required minlength="2" placeholder="e.g. Acme Tech Pvt Ltd" />
+        </div>
+        <div class="fg">
+          <label>Industry / Domain</label>
+          <input type="text" id="cpIndustry" placeholder="e.g. Software &amp; Technology" />
+        </div>
+        <div class="fg">
+          <label>Company Logo</label>
+          <div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--bg);flex-wrap:wrap">
+            <div id="cpLogoPreview" style="width:52px;height:52px;border-radius:12px;background:var(--soft);display:grid;place-items:center;overflow:hidden;font-size:22px;flex-shrink:0">🏢</div>
+            <div style="flex:1;min-width:150px">
+              <div style="font-size:12.5px;font-weight:700">Upload Brand Logo</div>
+              <div style="font-size:11px;color:var(--muted)">PNG, JPG, WebP under 3MB</div>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <input type="file" id="cpLogoFile" accept="image/*" style="display:none" onchange="onLogoPick(this)" />
+                <button type="button" class="btn sm" onclick="document.getElementById('cpLogoFile').click()">Choose Image</button>
+                <button type="button" class="btn sm bad" id="cpLogoRem" style="display:none" onclick="removeLogo()">Remove</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button type="submit" class="btn primary" id="cpSaveBtn">Save Company Profile</button>
+        </div>
+      </form>
+
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <div class="card">
+          <h2>🔗 Workspace Invite &amp; Careers URLs</h2>
+          <p class="sub">Share these links with new team members and job applicants.</p>
+          <div class="fg">
+            <label>Employee / HR Team Invite Link</label>
+            <div class="copy-row">
+              <input type="text" id="cpInviteUrl" readonly onclick="this.select()" />
+              <button type="button" class="btn sm primary" onclick="copyText(document.getElementById('cpInviteUrl').value, 'Invite link copied')">Copy</button>
+              <button type="button" class="btn sm" onclick="shareWa()">WhatsApp</button>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Public Careers Portal URL</label>
+            <div class="copy-row">
+              <input type="text" id="cpCareersUrl" readonly onclick="this.select()" />
+              <button type="button" class="btn sm" onclick="copyText(document.getElementById('cpCareersUrl').value, 'Careers URL copied')">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📊 Department Breakdown</h2>
+          <div id="deptBreakdown" style="display:flex;flex-direction:column;gap:10px;color:var(--muted);font-size:13px">Loading departments...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+<script src="/js/common.js"></script>
+<script>
+let pendingLogo = undefined;
+let curCode = 'COMP01';
+
+function showToast(m, bad = false) {
+  const t = document.getElementById('toast');
+  t.textContent = m;
+  t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = ''; }, 2800);
+}
+
+function copyText(txt, msg) {
+  if (!txt) return;
+  navigator.clipboard?.writeText(txt.trim());
+  showToast(msg || 'Copied!');
+}
+
+function onLogoPick(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    pendingLogo = rd.result;
+    document.getElementById('cpLogoPreview').innerHTML = `<img src="${rd.result}" style="width:100%;height:100%;object-fit:cover" />`;
+    document.getElementById('cpLogoRem').style.display = 'inline-flex';
+  };
+  rd.readAsDataURL(f);
+}
+
+function removeLogo() {
+  pendingLogo = 'REMOVE';
+  document.getElementById('cpLogoPreview').textContent = '🏢';
+  document.getElementById('cpLogoRem').style.display = 'none';
+}
+
+function shareWa() {
+  const url = document.getElementById('cpInviteUrl').value;
+  const cname = document.getElementById('cpName').value || 'our company';
+  const txt = `Hi! Join *${cname}* on WorkPulse HRMS.\n\nCompany Code: *${curCode}*\nJoin Link: ${url}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+}
+
+async function loadCompanyProfile() {
+  try {
+    const [info, stats] = await Promise.all([
+      api('/api/auth/company-info'),
+      api('/api/employees/stats').catch(() => ({}))
+    ]);
+    const c = info.company || {};
+    const st = info.stats || {};
+    curCode = c.company_code || 'COMP01';
+    document.getElementById('cpHeroName').textContent = c.name || 'Company Workspace';
+    document.getElementById('cpHeroIndustry').textContent = c.industry || 'Technology';
+    document.getElementById('cpHeroPlan').textContent = (c.plan || 'Pro') + ' Plan';
+    const stEl = document.getElementById('cpHeroStatus');
+    stEl.textContent = c.status || 'Active';
+    stEl.className = 'badge ' + (c.status === 'Suspended' ? 'b-red' : 'b-green');
+    document.getElementById('cpHeroCode').textContent = curCode;
+    document.getElementById('cpName').value = c.name || '';
+    document.getElementById('cpIndustry').value = c.industry || 'Technology';
+    document.getElementById('stEmp').textContent = st.employee_count ?? stats.total ?? 0;
+    document.getElementById('stActive').textContent = stats.active_total ?? st.employee_count ?? 0;
+    document.getElementById('stUsers').textContent = st.user_count ?? 0;
+    const depts = stats.departments || [];
+    document.getElementById('stDepts').textContent = depts.length;
+
+    const invUrl = `${location.origin}/login?company=${encodeURIComponent(curCode)}`;
+    const carUrl = `${location.origin}/careers/${encodeURIComponent(curCode)}`;
+    document.getElementById('cpInviteUrl').value = invUrl;
+    document.getElementById('cpCareersUrl').value = carUrl;
+    document.getElementById('cpCareersLink').href = carUrl;
+
+    if (c.logo_url) {
+      document.getElementById('cpLogoHero').innerHTML = `<img src="${escapeHtml(c.logo_url)}" alt="Logo" />`;
+      document.getElementById('cpLogoPreview').innerHTML = `<img src="${escapeHtml(c.logo_url)}" style="width:100%;height:100%;object-fit:cover" />`;
+      document.getElementById('cpLogoRem').style.display = 'inline-flex';
+    } else {
+      document.getElementById('cpLogoHero').textContent = (c.name || 'W').charAt(0).toUpperCase();
+    }
+
+    const dbEl = document.getElementById('deptBreakdown');
+    if (depts.length) {
+      const maxC = Math.max(...depts.map(d => Number(d.total_count || d.count || 0)), 1);
+      dbEl.innerHTML = depts.map(d => {
+        const cnt = Number(d.total_count || d.count || 0);
+        return `<div class="dept-row"><span>${escapeHtml(d.department)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(cnt / maxC * 100)}%"></div></div><span style="text-align:right">${cnt}</span></div>`;
+      }).join('');
+    } else {
+      dbEl.textContent = 'No departments data yet.';
+    }
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const btn = document.getElementById('cpSaveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  try {
+    const res = await api('/api/auth/company-info', {
+      method: 'PUT',
+      body: { name: document.getElementById('cpName').value.trim(), industry: document.getElementById('cpIndustry').value.trim(), logo: pendingLogo }
+    });
+    pendingLogo = undefined;
+    showToast(res.message || 'Company profile updated!');
+    loadCompanyProfile();
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Company Profile';
+  }
+}
+
+loadCompanyProfile();
+</script>
+<script src="/js/unified-sidebar.js"></script>
+<script src="/js/ai-widget.js"></script>
+</body>
+</html>

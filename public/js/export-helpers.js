@@ -335,12 +335,15 @@ function generatePayslipPdf(p) {
   y = 205;
   const totDed = Number(p.pf_deduction || 0) + Number(p.tax_deduction || 0) + Number(p.lop_deduction || 0);
 
+  const reimb = Number(p.reimbursement_amount || 0);
   const salaryTableBody = [
     ['Basic Salary', formatINR(p.basic), 'Provident Fund (PF - 12%)', formatINR(p.pf_deduction)],
     ['House Rent Allowance (HRA)', formatINR(p.hra), 'TDS / Income Tax', formatINR(p.tax_deduction)],
     ['Special Allowances', formatINR(p.allowances), 'Loss of Pay (LOP Deduction)', formatINR(p.lop_deduction)],
-    ['Total Gross Earnings (A)', formatINR(p.gross_salary), 'Total Deductions (B)', formatINR(totDed)]
+    ...(reimb > 0 ? [['Expense Reimbursements', formatINR(reimb), '—', '—']] : []),
+    ['Total Gross Earnings (A)', formatINR(Number(p.gross_salary || 0) + reimb), 'Total Deductions (B)', formatINR(totDed)]
   ];
+  const totalRowIdx = salaryTableBody.length - 1;
 
   if (typeof doc.autoTable === 'function') {
     doc.autoTable({
@@ -371,7 +374,7 @@ function generatePayslipPdf(p) {
       },
       didParseCell: function(data) {
         // Highlight the Totals row
-        if (data.row.index === 3) {
+        if (data.row.index === totalRowIdx) {
           data.cell.styles.fillColor = [241, 245, 249];
           data.cell.styles.fontStyle = 'bold';
         }

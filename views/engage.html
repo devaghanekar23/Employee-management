@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/wp-responsive.css" />
 <style>
 :root{
   --bg:#f8fafc; --panel:#ffffff; --panel-rgb:255,255,255; --soft:#f1f5f9; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
@@ -753,7 +754,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px">
+        <div class="wp-grid-responsive" style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px">
           <div class="field">
             <label>Date *</label>
             <input type="date" id="m_date" required />
@@ -1857,5 +1858,6 @@ document.addEventListener('keydown', e => {
 
 initHub();
 </script>
+<script src="/js/unified-sidebar.js"></script>
 </body>
 </html>

@@ -1,0 +1,11 @@
+==================================================
+DATE:    2026-12-05T10:16:24.425Z
+CONTEXT: leave_approved
+TO:      911234567890
+STATUS:  LOGGED_FOR_WHATSAPP
+WA_LINK: https://wa.me/911234567890?text=%E2%9C%85%20*Leave%20Approved*%0AYour%20*Paid%20Leave*%20request%20(2026-12-05%20to%202026-12-05)%20has%20been%20*Approved*.
+TEXT:
+✅ *Leave Approved*
+Your *Paid Leave* request (2026-12-05 to 2026-12-05) has been *Approved*.
+==================================================
+

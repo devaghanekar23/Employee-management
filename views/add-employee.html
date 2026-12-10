@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Add Employee · WorkPulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/wp-responsive.css" />
+<style>
+:root{
+  --bg:#f4f6f9;--panel:#ffffff;--soft:#f1f5f9;--soft-2:#f8fafc;--text:#1e293b;--muted:#64748b;--line:#e6eaf0;
+  --primary:#2563eb;--primary-hover:#1d4ed8;--primary-soft:#eff6ff;--green:#16a34a;--green-soft:#dcfce7;--red:#ef4444;--red-soft:#fef2f2;
+  --shadow:0 2px 12px rgba(15,23,42,.05);
+}
+[data-theme="dark"]{
+  --bg:#090e1a;--panel:#0f172a;--soft:#182235;--soft-2:#131b2e;--text:#f1f5f9;--muted:#94a3b8;--line:#1e293b;
+  --primary:#3b82f6;--primary-hover:#60a5fa;--primary-soft:rgba(59,130,246,.16);--green:#22c55e;--green-soft:rgba(34,197,94,.16);--red:#f43f5e;--red-soft:rgba(244,63,94,.16);
+  --shadow:0 4px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{display:grid;grid-template-columns:228px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line)}
+.main{padding:24px;max-width:1180px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+
+.page-head{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;
+  box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.crumb{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.crumb a{color:var(--primary);text-decoration:none}
+.page-head h1{font-size:21px;font-weight:800;letter-spacing:-.02em}
+.page-head p{font-size:13px;color:var(--muted);margin-top:2px}
+.head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 15px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;
+  cursor:pointer;text-decoration:none;font-family:inherit;transition:.15s;
+}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.22)}
+.btn.primary:hover{background:var(--primary-hover)}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn.bad{background:var(--red-soft);color:var(--red);border-color:rgba(239,68,68,.25)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+
+.alert-err{
+  display:none;background:var(--red-soft);color:var(--red);border:1px solid rgba(239,68,68,.28);
+  padding:12px 16px;border-radius:11px;font-size:13px;font-weight:600;
+}
+.alert-err.show{display:block}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;
+}
+.sec-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding-bottom:12px;border-bottom:1px solid var(--line);
+}
+.sec-head h2{font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sec-sub{font-size:12px;color:var(--muted)}
+
+.avatar-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 14px;background:var(--soft-2);border:1px dashed var(--line);border-radius:12px}
+.av-preview{
+  width:70px;height:70px;border-radius:50%;background:var(--soft);border:2px solid var(--line);
+  display:grid;place-items:center;font-size:26px;overflow:hidden;flex-shrink:0;cursor:pointer;
+}
+.av-preview img{width:100%;height:100%;object-fit:cover}
+
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.form-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1 / -1}
+.field label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.field input,.field select,.field textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+  background:var(--bg);color:var(--text);font-size:13.5px;font-family:inherit;transition:.15s;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);
+}
+.field.invalid input,.field.invalid select,.field.invalid textarea{border-color:var(--red)}
+.err{font-size:11.5px;color:var(--red);font-weight:600;min-height:14px}
+
+.check-inline{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.check-inline input{width:16px;height:16px;accent-color:var(--primary)}
+
+.submit-bar{
+  position:sticky;bottom:14px;z-index:20;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px;
+  box-shadow:0 12px 30px rgba(15,23,42,.12);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.submit-hint{font-size:12.5px;color:var(--muted)}
+.submit-btns{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+#toast{
+  position:fixed;right:20px;bottom:20px;padding:11px 16px;border-radius:10px;
+  background:var(--green);color:#fff;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:220;
+}
+#toast.show{opacity:1}
+#toast.bad{background:var(--red)}
+
+@media(max-width:980px){
+  .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .main{padding:14px 12px 86px}
+  .page-head{padding:14px 16px}
+  .form-grid,.form-grid.two{grid-template-columns:1fr}
+  .submit-bar{position:static}
+  .submit-btns,.submit-btns .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app" id="appShell">
+  <aside class="side"></aside>
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <div class="crumb">
+          <a href="/dashboard">Dashboard</a> › <a href="/dashboard?mode=employees">Employees</a> › <span>Add Employee</span>
+        </div>
+        <h1>➕ Add New Employee</h1>
+        <p>Create an employee profile with job role, emergency contact, address, and bank details.</p>
+      </div>
+      <div class="head-actions">
+        <a href="/dashboard?mode=employees&import=1" class="btn">📥 Bulk Import</a>
+        <a href="/dashboard?mode=employees" class="btn">← Back to Employees</a>
+      </div>
+    </div>
+
+    <div class="alert-err" id="formAlert"></div>
+
+    <form id="addEmpForm" novalidate style="display:flex;flex-direction:column;gap:18px">
+      <!-- 1. Work & Role Details -->
+      <section class="card">
+        <div class="sec-head">
+          <div>
+            <h2>💼 Work &amp; Role Details</h2>
+            <div class="sec-sub">Core identity, department, reporting manager, and compensation</div>
+          </div>
+          <button type="button" class="btn sm" id="autoCodeBtn">⚡ Auto Employee ID</button>
+        </div>
+
+        <div class="avatar-row">
+          <div class="av-preview" id="avBox" title="Click to upload photo">
+            <span id="avPh">📷</span>
+            <img id="avImg" style="display:none" alt="Avatar preview" />
+          </div>
+          <div>
+            <input type="file" id="avFile" accept="image/*" style="display:none" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn sm" id="avPickBtn">Upload Profile Photo</button>
+              <button type="button" class="btn sm bad" id="avClearBtn" style="display:none">Remove</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px">Optional · JPG, PNG, or WebP (max 5MB)</div>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field"><label>Employee ID *</label><input id="f_emp_code" placeholder="EMP101" /><div class="err" data-e="emp_code"></div></div>
+          <div class="field"><label>Full Name *</label><input id="f_full_name" placeholder="Rahul Sharma" /><div class="err" data-e="full_name"></div></div>
+          <div class="field"><label>Work Email *</label><input id="f_email" type="email" placeholder="rahul@company.com" /><div class="err" data-e="email"></div></div>
+          <div class="field"><label>Phone (10 digits) *</label><input id="f_phone" maxlength="10" inputmode="numeric" placeholder="9876543210" /><div class="err" data-e="phone"></div></div>
+          <div class="field">
+            <label>Department *</label>
+            <select id="f_department">
+              <option value="">-- Select Department --</option>
+              <option>IT</option><option>HR</option><option>Finance</option><option>Sales</option><option>Marketing</option><option>Operations</option>
+            </select>
+            <div class="err" data-e="department"></div>
+          </div>
+          <div class="field"><label>Designation *</label><input id="f_designation" placeholder="Software Engineer" /><div class="err" data-e="designation"></div></div>
+          <div class="field">
+            <label>Reporting Manager</label>
+            <select id="f_manager_id"><option value="">-- No Manager (Top Level) --</option></select>
+          </div>
+          <div class="field">
+            <label>Gender *</label>
+            <select id="f_gender">
+              <option value="">-- Select Gender --</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+            <div class="err" data-e="gender"></div>
+          </div>
+          <div class="field">
+            <label>Employment Status</label>
+            <select id="f_status">
+              <option value="Active">Active</option>
+              <option value="Probation">Probation</option>
+              <option value="Resigned">Resigned</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+          </div>
+          <div class="field"><label>Monthly Salary (₹) *</label><input id="f_salary" type="number" min="1" placeholder="45000" /><div class="err" data-e="salary"></div></div>
+          <div class="field"><label>Joining Date *</label><input id="f_joining_date" type="date" /><div class="err" data-e="joining_date"></div></div>
+          <div class="field" id="exitWrap" style="display:none"><label>Exit Date</label><input id="f_exit_date" type="date" /></div>
+        </div>
+      </section>
+
+      <!-- 2. Personal & Emergency Contact -->
+      <section class="card">
+        <div class="sec-head">
+          <div>
+            <h2>👤 Personal &amp; Emergency Contact</h2>
+            <div class="sec-sub">Optional personal details and emergency family contact</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Date of Birth</label><input id="f_dob" type="date" /><div class="err" data-e="dob"></div></div>
+          <div class="field">
+            <label>Marital Status</label>
+            <select id="f_marital_status">
+              <option value="">-- Select --</option>
+              <option value="Single">Single</option>
+              <option value="Married">Married</option>
+              <option value="Divorced">Divorced</option>
+              <option value="Widowed">Widowed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Blood Group</label>
+            <select id="f_blood_group">
+              <option value="">-- Select --</option>
+              <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+            </select>
+          </div>
+          <div class="field"><label>Emergency Contact Name</label><input id="f_emergency_contact_name" placeholder="Relative or Spouse Name" /></div>
+          <div class="field"><label>Relationship</label><input id="f_emergency_contact_relation" placeholder="Father / Spouse / Sibling" /></div>
+          <div class="field"><label>Emergency Phone</label><input id="f_emergency_contact_phone" maxlength="10" inputmode="numeric" placeholder="9876543210" /></div>
+        </div>
+      </section>
+
+      <!-- 3. Address Details -->
+      <section class="card">
+        <div class="sec-head">
+          <div>
+            <h2>🏠 Address Details</h2>
+            <div class="sec-sub">Residential and permanent location records</div>
+          </div>
+          <label class="check-inline">
+            <input type="checkbox" id="sameAddrChk" />
+            <span>Permanent same as Current</span>
+          </label>
+        </div>
+        <div class="form-grid two">
+          <div class="field"><label>Current / Residential Address</label><textarea id="f_current_address" rows="2" placeholder="House/Flat No, Building, Street, Area..."></textarea></div>
+          <div class="field"><label>Permanent Address</label><textarea id="f_permanent_address" rows="2" placeholder="Permanent hometown address..."></textarea></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>City</label><input id="f_city" placeholder="Mumbai / Delhi / Bengaluru" /></div>
+          <div class="field"><label>State</label><input id="f_state" placeholder="Maharashtra" /></div>
+          <div class="field"><label>Pincode / ZIP</label><input id="f_pincode" placeholder="400001" /></div>
+        </div>
+      </section>
+
+      <!-- 4. Bank & Salary Details -->
+      <section class="card">
+        <div class="sec-head">
+          <div>
+            <h2>🏦 Bank &amp; Payroll Account</h2>
+            <div class="sec-sub">Used for monthly salary payout &amp; payslips</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Bank Name</label><input id="f_bank_name" placeholder="HDFC Bank / SBI / ICICI" /></div>
+          <div class="field"><label>Account Holder Name</label><input id="f_account_holder" placeholder="Name as per passbook" /></div>
+          <div class="field"><label>Account Number</label><input id="f_account_number" placeholder="000123456789" /></div>
+          <div class="field"><label>IFSC Code</label><input id="f_ifsc_code" placeholder="HDFC0001234" style="text-transform:uppercase" /></div>
+          <div class="field" style="grid-column:span 2"><label>Branch Name / Location</label><input id="f_branch_name" placeholder="Nariman Point Branch" /></div>
+        </div>
+      </section>
+
+      <div class="submit-bar">
+        <div class="submit-hint">Fields marked with <b>*</b> are required to save employee record.</div>
+        <div class="submit-btns">
+          <a href="/dashboard?mode=employees" class="btn">Cancel</a>
+          <button type="button" class="btn" id="saveAnotherBtn">Save &amp; Add Another</button>
+          <button type="submit" class="btn primary" id="saveBtn">✓ Save Employee</button>
+        </div>
+      </div>
+    </form>
+  </main>
+</div>
+
+<div id="toast"></div>
+<script src="/js/unified-sidebar.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let avatarBase64 = null;
+let existingEmployees = [];
+
+function toast(msg, type = 'ok') {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'show' + (type === 'bad' ? ' bad' : '');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.className = '', 3200);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { location.href = '/login'; return; }
+  if (!res.ok) throw { status: res.status, ...data };
+  return data;
+}
+
+function suggestNextCode() {
+  let maxNum = 100;
+  existingEmployees.forEach(e => {
+    const m = String(e.emp_code || '').match(/(\d+)$/);
+    if (m) maxNum = Math.max(maxNum, Number(m[1]));
+  });
+  $('#f_emp_code').value = 'EMP' + (maxNum + 1);
+}
+
+function clearErrors() {
+  $('#formAlert').classList.remove('show');
+  $('#formAlert').textContent = '';
+  document.querySelectorAll('.err').forEach(el => el.textContent = '');
+  document.querySelectorAll('.field.invalid').forEach(el => el.classList.remove('invalid'));
+}
+
+function setFieldErr(key, msg) {
+  const errEl = document.querySelector(`.err[data-e="${key}"]`);
+  if (errEl) {
+    errEl.textContent = msg;
+    errEl.closest('.field')?.classList.add('invalid');
+  }
+}
+
+function validateForm() {
+  clearErrors();
+  const errs = {};
+  const code = $('#f_emp_code').value.trim().toUpperCase();
+  const name = $('#f_full_name').value.trim();
+  const email = $('#f_email').value.trim();
+  const phone = $('#f_phone').value.trim();
+  const dept = $('#f_department').value;
+  const desig = $('#f_designation').value.trim();
+  const gender = $('#f_gender').value;
+  const sal = Number($('#f_salary').value);
+  const jdate = $('#f_joining_date').value;
+
+  if (!/^[A-Z0-9-]{3,20}$/.test(code)) errs.emp_code = '3-20 alphanumeric chars (e.g. EMP101).';
+  if (name.length < 3) errs.full_name = 'Enter at least 3 characters.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Enter a valid email address.';
+  if (!/^[0-9]{10}$/.test(phone)) errs.phone = 'Enter 10-digit mobile number.';
+  if (!dept) errs.department = 'Select a department.';
+  if (desig.length < 2) errs.designation = 'Enter designation.';
+  if (!gender) errs.gender = 'Please select gender.';
+  if (!(sal > 0)) errs.salary = 'Enter monthly salary > 0.';
+  if (!jdate) errs.joining_date = 'Select joining date.';
+
+  Object.entries(errs).forEach(([k, v]) => setFieldErr(k, v));
+  if (Object.keys(errs).length) {
+    const firstInv = document.querySelector('.field.invalid input, .field.invalid select');
+    firstInv?.focus();
+    firstInv?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#formAlert').textContent = 'Please fill all required fields highlighted below.';
+    $('#formAlert').classList.add('show');
+    return false;
+  }
+  return true;
+}
+
+async function submitEmployee(addAnother = false) {
+  if (!validateForm()) return;
+  const btn = addAnother ? $('#saveAnotherBtn') : $('#saveBtn');
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  const payload = {
+    emp_code: $('#f_emp_code').value.trim().toUpperCase(),
+    full_name: $('#f_full_name').value.trim(),
+    email: $('#f_email').value.trim().toLowerCase(),
+    phone: $('#f_phone').value.trim(),
+    department: $('#f_department').value,
+    designation: $('#f_designation').value.trim(),
+    manager_id: $('#f_manager_id').value || null,
+    gender: $('#f_gender').value,
+    status: $('#f_status').value,
+    salary: Number($('#f_salary').value),
+    joining_date: $('#f_joining_date').value,
+    exit_date: $('#f_exit_date').value || null,
+    dob: $('#f_dob').value || null,
+    marital_status: $('#f_marital_status').value || null,
+    blood_group: $('#f_blood_group').value || null,
+    emergency_contact_name: $('#f_emergency_contact_name').value.trim() || null,
+    emergency_contact_relation: $('#f_emergency_contact_relation').value.trim() || null,
+    emergency_contact_phone: $('#f_emergency_contact_phone').value.trim() || null,
+    current_address: $('#f_current_address').value.trim() || null,
+    permanent_address: $('#f_permanent_address').value.trim() || null,
+    city: $('#f_city').value.trim() || null,
+    state: $('#f_state').value.trim() || null,
+    pincode: $('#f_pincode').value.trim() || null,
+    bank_name: $('#f_bank_name').value.trim() || null,
+    account_holder: $('#f_account_holder').value.trim() || null,
+    account_number: $('#f_account_number').value.trim() || null,
+    ifsc_code: $('#f_ifsc_code').value.trim().toUpperCase() || null,
+    branch_name: $('#f_branch_name').value.trim() || null,
+    avatar: avatarBase64 || ''
+  };
+
+  try {
+    const res = await api('/api/employees', { method: 'POST', body: JSON.stringify(payload) });
+    const created = res?.employee || res;
+    toast(`Employee "${payload.full_name}" added successfully!`);
+    if (addAnother) {
+      if (created) existingEmployees.push(created);
+      $('#addEmpForm').reset();
+      avatarBase64 = null;
+      $('#avImg').style.display = 'none';
+      $('#avPh').style.display = '';
+      $('#avClearBtn').style.display = 'none';
+      $('#f_joining_date').value = new Date().toISOString().slice(0, 10);
+      suggestNextCode();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      setTimeout(() => {
+        const id = created?.id ? `&select=${created.id}` : '';
+        location.href = `/dashboard?mode=employees${id}`;
+      }, 650);
+    }
+  } catch (err) {
+    if (err.errors && typeof err.errors === 'object') {
+      Object.entries(err.errors).forEach(([k, v]) => setFieldErr(k, v));
+    }
+    $('#formAlert').textContent = err.message || 'Could not save employee. Please check values.';
+    $('#formAlert').classList.add('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+$('#addEmpForm').addEventListener('submit', e => { e.preventDefault(); submitEmployee(false); });
+$('#saveAnotherBtn').addEventListener('click', () => submitEmployee(true));
+$('#autoCodeBtn').addEventListener('click', suggestNextCode);
+
+$('#f_status').addEventListener('change', e => {
+  $('#exitWrap').style.display = (e.target.value === 'Resigned' || e.target.value === 'Terminated') ? '' : 'none';
+});
+$('#sameAddrChk').addEventListener('change', e => {
+  if (e.target.checked) $('#f_permanent_address').value = $('#f_current_address').value;
+});
+$('#f_current_address').addEventListener('input', () => {
+  if ($('#sameAddrChk').checked) $('#f_permanent_address').value = $('#f_current_address').value;
+});
+
+$('#avBox').addEventListener('click', () => $('#avFile').click());
+$('#avPickBtn').addEventListener('click', () => $('#avFile').click());
+$('#avClearBtn').addEventListener('click', () => {
+  avatarBase64 = null;
+  $('#avFile').value = '';
+  $('#avImg').style.display = 'none';
+  $('#avPh').style.display = '';
+  $('#avClearBtn').style.display = 'none';
+});
+$('#avFile').addEventListener('change', e => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  if (f.size > 5 * 1024 * 1024) return toast('Image size must be under 5MB.', 'bad');
+  const rd = new FileReader();
+  rd.onload = ev => {
+    avatarBase64 = ev.target.result;
+    $('#avImg').src = avatarBase64;
+    $('#avImg').style.display = 'block';
+    $('#avPh').style.display = 'none';
+    $('#avClearBtn').style.display = 'inline-flex';
+  };
+  rd.readAsDataURL(f);
+});
+
+(async function init() {
+  $('#f_joining_date').value = new Date().toISOString().slice(0, 10);
+  try {
+    const data = await api('/api/employees');
+    existingEmployees = Array.isArray(data?.employees) ? data.employees : [];
+    const sel = $('#f_manager_id');
+    existingEmployees.forEach(e => {
+      const opt = document.createElement('option');
+      opt.value = e.id;
+      opt.textContent = `${e.full_name} (${e.designation || e.department})`;
+      sel.appendChild(opt);
+    });
+    suggestNextCode();
+  } catch (_) {}
+})();
+</script>
+<script src="/js/ai-widget.js"></script>
+</body>
+</html>

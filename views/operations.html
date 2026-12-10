@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Operations Suite · Tasks, Performance, Shifts, Expenses, Assets &amp; Advances</title>
+<link rel="stylesheet" href="/css/wp-responsive.css" />
 <style>
 :root{
   --bg:#f4f7fb;--panel:#ffffff;--soft:#eef2f7;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
@@ -168,7 +169,10 @@ tr:last-child td{border-bottom:none}
     <section class="panel" id="pane-expenses" style="display:none">
       <div class="panel-head">
         <h2>Expense &amp; Reimbursement Claims</h2>
-        <button class="btn primary sm" onclick="openModal('expenseModal')">+ Submit Expense</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn sm admin-only" href="/payroll">💸 Open Payroll Sync</a>
+          <button class="btn primary sm" onclick="openModal('expenseModal')">+ Submit Expense</button>
+        </div>
       </div>
       <div class="table-wrap" id="expensesTable">Loading...</div>
     </section>
@@ -276,12 +280,21 @@ tr:last-child td{border-bottom:none}
         <div class="fg"><label>Amount (₹) *</label><input type="number" id="ex_amt" min="1" step="0.01" required /></div>
       </div>
       <div class="grid-2">
-        <div class="fg"><label>Expense Date *</label><input type="date" id="ex_date" required /></div>
-        <div class="fg"><label>Receipt (Image/PDF)</label><input type="file" id="ex_file" accept="image/*,.pdf" /></div>
+        <div class="fg"><label>Expense Date *</label><input type="date" id="ex_date" required onchange="document.getElementById('ex_pay_month').value = this.value.slice(0,7)" /></div>
+        <div class="fg"><label>Payroll Sync Month</label><input type="month" id="ex_pay_month" /></div>
       </div>
+      <div class="fg"><label>Receipt (Image/PDF, max 5MB)</label><input type="file" id="ex_file" accept="image/*,.pdf" onchange="previewSelectedReceipt(this)" /></div>
+      <div id="ex_local_preview" style="display:none;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center"></div>
       <div class="fg"><label>Description</label><textarea id="ex_desc" rows="2"></textarea></div>
       <button class="btn primary" style="width:100%" type="submit">Submit Claim</button>
     </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="receiptPreviewModal">
+  <div class="modal" style="max-width:680px">
+    <div class="m-head"><h3 id="rp_title">Receipt Preview</h3><button class="btn sm" onclick="closeModal('receiptPreviewModal')">×</button></div>
+    <div id="rp_body" style="text-align:center"></div>
   </div>
 </div>
 
@@ -545,26 +558,57 @@ function readFileBase64(file) {
     rd.readAsDataURL(file);
   });
 }
+function previewSelectedReceipt(input) {
+  const box = document.getElementById('ex_local_preview');
+  const f = input?.files?.[0];
+  if (!f || !box) { if (box) box.style.display = 'none'; return; }
+  if (f.type.startsWith('image/')) {
+    const url = URL.createObjectURL(f);
+    box.innerHTML = `<img src="${url}" style="max-height:140px;max-width:100%;border-radius:8px" />`;
+    box.style.display = 'block';
+  } else {
+    box.innerHTML = `<span style="font-size:12.5px;color:var(--muted)">📎 Selected: <strong>${esc(f.name)}</strong> (${Math.round(f.size / 1024)} KB)</span>`;
+    box.style.display = 'block';
+  }
+}
+
+function openReceiptPreview(url, title) {
+  document.getElementById('rp_title').textContent = `Receipt: ${title}`;
+  const isPdf = /\.pdf(\?|$)/i.test(url);
+  document.getElementById('rp_body').innerHTML = isPdf
+    ? `<iframe src="${esc(url)}" style="width:100%;height:460px;border:1px solid var(--line);border-radius:10px"></iframe><div style="margin-top:10px"><a class="btn sm primary" href="${esc(url)}" target="_blank" rel="noopener">Open PDF in New Tab</a></div>`
+    : `<img src="${esc(url)}" alt="Receipt" style="max-width:100%;max-height:460px;border-radius:10px;border:1px solid var(--line)" />`;
+  openModal('receiptPreviewModal');
+}
+
 async function loadExpenses() {
   const wrap = document.getElementById('expensesTable');
   try {
     const { expenses } = await api('/api/ops/expenses');
     if (!expenses.length) { wrap.innerHTML = '<div class="empty">No expense claims submitted yet.</div>'; return; }
-    wrap.innerHTML = `<table><thead><tr><th>Employee</th><th>Claim</th><th>Category</th><th>Amount</th><th>Date</th><th>Receipt</th><th>Status</th>${isPriv ? '<th>Action</th>' : ''}</tr></thead><tbody>` +
-      expenses.map(ex => `<tr>
-        <td><strong>${esc(ex.employee_name)}</strong></td>
-        <td>${esc(ex.title)}</td>
-        <td>${esc(ex.category)}</td>
-        <td><strong>₹${Number(ex.amount).toLocaleString('en-IN')}</strong></td>
-        <td>${String(ex.expense_date).slice(0, 10)}</td>
-        <td>${ex.receipt_url ? `<a href="${esc(ex.receipt_url)}" target="_blank">View 📎</a>` : '—'}</td>
-        <td><span class="badge ${ex.status === 'Approved' || ex.status === 'Reimbursed' ? 'b-ok' : ex.status === 'Rejected' ? 'b-bad' : 'b-warn'}">${esc(ex.status)}</span></td>
-        ${isPriv ? `<td style="display:flex;gap:5px;flex-wrap:wrap">
-          <button class="btn sm ok" onclick="setExpenseStatus(${ex.id},'Approved')">Approve</button>
-          <button class="btn sm" onclick="setExpenseStatus(${ex.id},'Reimbursed')">Paid</button>
-          <button class="btn sm bad" onclick="setExpenseStatus(${ex.id},'Rejected')">Reject</button>
-        </td>` : ''}
-      </tr>`).join('') + '</tbody></table>';
+    wrap.innerHTML = `<table><thead><tr><th>Employee</th><th>Claim</th><th>Category</th><th>Amount</th><th>Date</th><th>Receipt</th><th>Status</th><th>Payroll Sync</th>${isPriv ? '<th>Action</th>' : ''}</tr></thead><tbody>` +
+      expenses.map(ex => {
+        const rs = ex.reimbursement_status || 'Not Synced';
+        const rsBadge = rs === 'Paid in Payroll' ? 'b-ok' : (rs === 'Queued for Payroll' ? 'b-info' : 'b-warn');
+        const monthTag = ex.payroll_month ? ` (${esc(ex.payroll_month)})` : '';
+        return `<tr>
+          <td><strong>${esc(ex.employee_name)}</strong></td>
+          <td>${esc(ex.title)}</td>
+          <td>${esc(ex.category)}</td>
+          <td><strong>₹${Number(ex.amount).toLocaleString('en-IN')}</strong></td>
+          <td>${String(ex.expense_date).slice(0, 10)}</td>
+          <td>${ex.receipt_url ? `<button type="button" class="btn sm" onclick="openReceiptPreview('${esc(ex.receipt_url)}','${esc(ex.title)}')">👁️ View</button>` : '—'}</td>
+          <td><span class="badge ${ex.status === 'Approved' || ex.status === 'Reimbursed' ? 'b-ok' : ex.status === 'Rejected' ? 'b-bad' : 'b-warn'}">${esc(ex.status)}</span></td>
+          <td><span class="badge ${rsBadge}">${esc(rs)}${rs !== 'Not Synced' ? monthTag : ''}</span></td>
+          ${isPriv ? `<td style="display:flex;gap:5px;flex-wrap:wrap">
+            ${ex.status === 'Pending' ? `<button class="btn sm ok" onclick="setExpenseStatus(${ex.id},'Approved',true)" title="Approve & queue into monthly Payroll">Approve + Payroll</button>` : ''}
+            ${ex.status === 'Approved' && rs === 'Not Synced' ? `<button class="btn sm primary" onclick="syncExpensePayroll(${ex.id},'${esc(ex.payroll_month || '')}')">💸 Sync Payroll</button>` : ''}
+            ${ex.status === 'Pending' ? `<button class="btn sm" onclick="setExpenseStatus(${ex.id},'Approved',false)">Approve</button>` : ''}
+            ${ex.status !== 'Reimbursed' && ex.status !== 'Rejected' ? `<button class="btn sm" onclick="setExpenseStatus(${ex.id},'Reimbursed',false)">Paid</button>` : ''}
+            ${ex.status === 'Pending' || ex.status === 'Approved' ? `<button class="btn sm bad" onclick="setExpenseStatus(${ex.id},'Rejected',false)">Reject</button>` : ''}
+          </td>` : ''}
+        </tr>`;
+      }).join('') + '</tbody></table>';
   } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
 }
 async function submitExpense(e) {
@@ -580,15 +624,28 @@ async function submitExpense(e) {
         category: document.getElementById('ex_cat').value,
         amount: document.getElementById('ex_amt').value,
         expense_date: document.getElementById('ex_date').value,
+        payroll_month: document.getElementById('ex_pay_month').value,
         description: document.getElementById('ex_desc').value,
         receipt
       })
     });
-    toast(r.message); closeModal('expenseModal'); e.target.reset(); loadExpenses();
+    toast(r.message); closeModal('expenseModal'); e.target.reset();
+    document.getElementById('ex_local_preview').style.display = 'none';
+    loadExpenses();
   } catch (err) { toast(err.message); }
 }
-async function setExpenseStatus(id, status) {
-  try { const r = await api(`/api/ops/expenses/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }); toast(r.message); loadExpenses(); } catch (err) { toast(err.message); }
+async function setExpenseStatus(id, status, queueForPayroll = false) {
+  try {
+    const r = await api(`/api/ops/expenses/${id}/status`, { method: 'PUT', body: JSON.stringify({ status, queue_for_payroll: queueForPayroll }) });
+    toast(r.message); loadExpenses();
+  } catch (err) { toast(err.message); }
+}
+async function syncExpensePayroll(id, defaultMonth = '') {
+  const pm = defaultMonth || new Date().toISOString().slice(0, 7);
+  try {
+    const r = await api(`/api/ops/expenses/${id}/sync-payroll`, { method: 'PUT', body: JSON.stringify({ payroll_month: pm }) });
+    toast(r.message); loadExpenses();
+  } catch (err) { toast(err.message); }
 }
 
 /* 5. ASSETS */
@@ -674,5 +731,6 @@ async function setAdvanceStatus(id, status) {
 init();
 </script>
 <script src="/js/ai-widget.js"></script>
+<script src="/js/unified-sidebar.js"></script>
 </body>
 </html>
