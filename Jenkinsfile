@@ -1,3 +1,4 @@
+
 def deployEnvironment(String namespace, String hostPort) {
 
     withEnv([
@@ -24,7 +25,7 @@ def deployEnvironment(String namespace, String hostPort) {
                 kubectl apply -f k8s/secret-prod.yml
 
                 sed "s|__NAMESPACE__|$TARGET_NS|g" \
-                k8s/pvc.yml | kubectl apply -f -
+                  k8s/pvc.yml | kubectl apply -f -
 
                 kubectl apply -f k8s/mysql-prod.yml
 
@@ -41,7 +42,6 @@ def deployEnvironment(String namespace, String hostPort) {
                       "k8s/$file" | kubectl apply -f -
                 done
 
-                # Shared MySQL is in employee-app namespace
                 kubectl rollout status deployment/mysql \
                   -n employee-app --timeout=300s
 
@@ -162,6 +162,7 @@ pipeline {
 
     stages {
 
+        // 1. CHECKOUT
         stage('Checkout Code') {
             steps {
                 git branch: 'master',
@@ -169,14 +170,68 @@ pipeline {
             }
         }
 
+        // 2. SONARQUBE ANALYSIS
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner
+                        """
+                    }
+                }
+            }
+        }
+
+        // 3. SONARQUBE QUALITY GATE
+        stage('SonarQube Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    script {
+                        def qualityGate = waitForQualityGate(
+                            abortPipeline: true
+                        )
+
+                        echo "SonarQube Quality Gate: ${qualityGate.status}"
+                    }
+                }
+            }
+        }
+
+        // 4. BUILD DOCKER IMAGE
         stage('Build Docker Image') {
             steps {
                 sh '''
-                    docker build -t ${DOCKER_IMAGE}:${IMAGE_TAG} .
+                    echo "Building Docker Image"
+
+                    docker build \
+                      -t ${DOCKER_IMAGE}:${IMAGE_TAG} .
                 '''
             }
         }
 
+        // 5. TRIVY IMAGE SECURITY SCAN
+        stage('Trivy Image Scan') {
+            steps {
+                sh '''
+                    echo "Starting Trivy Image Security Scan"
+
+                    trivy image \
+                        --exit-code 0 \
+                        --severity HIGH,CRITICAL \
+                        --ignore-unfixed \
+                        --timeout 10m \
+                        --format table \
+                        ${DOCKER_IMAGE}:${IMAGE_TAG}
+
+                    echo "Trivy Image Scan Successful"
+                '''
+            }
+        }
+
+        // 6. PUSH TO DOCKER HUB
         stage('Push to Docker Hub') {
             steps {
                 withCredentials([
@@ -188,16 +243,19 @@ pipeline {
                 ]) {
                     sh '''
                         set +x
+
                         echo "$DOCKER_PASS" | docker login \
                             -u "$DOCKER_USER" --password-stdin
 
                         docker push ${DOCKER_IMAGE}:${IMAGE_TAG}
+
                         docker logout
                     '''
                 }
             }
         }
 
+        // 7. DEPLOY DEV
         stage('Deploy DEV - Blue Green') {
             steps {
                 script {
@@ -206,6 +264,7 @@ pipeline {
             }
         }
 
+        // 8. DEPLOY TEST
         stage('Deploy TEST - Blue Green') {
             steps {
                 script {
@@ -214,6 +273,7 @@ pipeline {
             }
         }
 
+        // 9. MANUAL APPROVAL
         stage('Manual Approval for PROD') {
             steps {
                 script {
@@ -235,6 +295,7 @@ pipeline {
             }
         }
 
+        // 10. DEPLOY PROD
         stage('Deploy PROD - Blue Green') {
             steps {
                 script {
@@ -243,6 +304,7 @@ pipeline {
             }
         }
 
+        // 11. FINAL VERIFICATION
         stage('Final Verification') {
             steps {
                 sh '''
@@ -266,6 +328,7 @@ pipeline {
     }
 
     post {
+
         success {
             echo 'DEV, TEST and PROD deployments completed successfully!'
         }

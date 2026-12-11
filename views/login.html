@@ -30,9 +30,14 @@
 html,body{min-height:100%}
 body{
   font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  background:
-    linear-gradient(180deg, rgba(12,18,32,.52) 0%, rgba(16,24,42,.38) 52%, rgba(8,12,22,.72) 100%),
-    url('/img/auth-login-bg.jpg') center center / cover no-repeat fixed #0c1322;
+  background-color:#0b1220;
+  background-image:
+    linear-gradient(180deg, rgba(10,16,32,.58) 0%, rgba(12,20,40,.46) 50%, rgba(7,11,22,.78) 100%),
+    url('/img/auth-login-bg.jpg?v=2');
+  background-position:center center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
   color:#fff;
   min-height:100vh;
   display:flex;
@@ -41,17 +46,25 @@ body{
   overflow-x:hidden;
 }
 body.reg-mode{
-  background:
-    linear-gradient(180deg, rgba(7,11,24,.34) 0%, rgba(7,11,24,.58) 100%),
-    url('/img/auth-reg-bg.jpg') center center / cover no-repeat fixed #090d1a;
+  background-color:#090d1a;
+  background-image:
+    linear-gradient(180deg, rgba(7,11,24,.48) 0%, rgba(7,11,24,.68) 100%),
+    url('/img/auth-reg-bg.jpg');
+  background-position:center center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+}
+@media(max-width:900px){
+  body,body.reg-mode{background-attachment:scroll}
 }
 
-/* Constellation / Hex Background Layer */
+/* Interactive Mouse-Reactive Particle Network Layer */
 #bgCanvas{
   position:fixed;inset:0;width:100%;height:100%;
-  pointer-events:none;z-index:1;opacity:.82;
+  pointer-events:none;z-index:1;opacity:.92;
 }
-body.reg-mode #bgCanvas{opacity:.35}
+body.reg-mode #bgCanvas{opacity:.68}
 .city-glow{
   position:fixed;left:0;right:0;bottom:0;height:200px;z-index:0;pointer-events:none;
   background:linear-gradient(180deg, transparent 0%, rgba(8,12,24,.45) 65%, rgba(6,10,20,.82) 100%);
@@ -512,47 +525,126 @@ body.reg-mode #bgCanvas{opacity:.35}
 </div>
 
 <script>
-// Subtle Interactive Constellation Particle Network
+// Mouse-Interactive Glowing Particle & Constellation Network
 (function initConstellation() {
   const canvas = document.getElementById('bgCanvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  let w, h, pts;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w = 0, h = 0, dpr = 1, pts = [];
+  const mouse = { x: null, y: null, active: false, radius: 175 };
+
+  window.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+  }, { passive: true });
+  window.addEventListener('mouseleave', () => { mouse.active = false; });
+  window.addEventListener('touchmove', (e) => {
+    const t = e.touches && e.touches[0];
+    if (t) { mouse.x = t.clientX; mouse.y = t.clientY; mouse.active = true; }
+  }, { passive: true });
+  window.addEventListener('touchend', () => { mouse.active = false; });
+
   function resize() {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-    const count = Math.min(68, Math.max(24, Math.floor((w * h) / 21000)));
-    pts = Array.from({ length: count }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.36,
-      vy: (Math.random() - 0.5) * 0.36,
-      r: Math.random() * 1.6 + 0.8
-    }));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const count = Math.min(88, Math.max(32, Math.floor((w * h) / 16500)));
+    pts = Array.from({ length: count }, (_, idx) => {
+      const vx = (Math.random() - 0.5) * 0.45;
+      const vy = (Math.random() - 0.5) * 0.45;
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx, vy,
+        baseVx: vx, baseVy: vy,
+        r: Math.random() * 1.7 + 0.9,
+        tint: idx % 3 === 0 ? '56, 189, 248' : '226, 232, 240'
+      };
+    });
   }
   resize();
   window.addEventListener('resize', resize);
+
   function draw() {
     ctx.clearRect(0, 0, w, h);
+
+    if (mouse.active && mouse.x !== null) {
+      const glow = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 130);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(mouse.x, mouse.y, 130, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
-      p.x += p.vx; p.y += p.vy;
-      if (p.x < 0 || p.x > w) p.vx *= -1;
-      if (p.y < 0 || p.y > h) p.vy *= -1;
+      if (!reducedMotion) {
+        if (mouse.active && mouse.x !== null) {
+          const dxm = mouse.x - p.x;
+          const dym = mouse.y - p.y;
+          const dm = Math.hypot(dxm, dym);
+          if (dm > 1 && dm < mouse.radius) {
+            const force = (mouse.radius - dm) / mouse.radius;
+            if (dm < 48) {
+              // Gentle swirl repel right around cursor tip
+              p.vx -= (dxm / dm) * force * 0.22;
+              p.vy -= (dym / dm) * force * 0.22;
+            } else {
+              // Smooth magnetic attraction toward cursor
+              p.vx += (dxm / dm) * force * 0.085;
+              p.vy += (dym / dm) * force * 0.085;
+            }
+          }
+        }
+        // Damping back toward calm ambient drift
+        p.vx += (p.baseVx - p.vx) * 0.025;
+        p.vy += (p.baseVy - p.vy) * 0.025;
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 0) { p.x = 0; p.vx *= -1; p.baseVx *= -1; }
+        else if (p.x > w) { p.x = w; p.vx *= -1; p.baseVx *= -1; }
+        if (p.y < 0) { p.y = 0; p.vy *= -1; p.baseVy *= -1; }
+        else if (p.y > h) { p.y = h; p.vy *= -1; p.baseVy *= -1; }
+      }
+
+      let cursorBoost = 0;
+      if (mouse.active && mouse.x !== null) {
+        const dm = Math.hypot(mouse.x - p.x, mouse.y - p.y);
+        if (dm < mouse.radius) {
+          cursorBoost = 1 - dm / mouse.radius;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(mouse.x, mouse.y);
+          ctx.strokeStyle = `rgba(96, 165, 250, ${cursorBoost * 0.52})`;
+          ctx.lineWidth = 0.95;
+          ctx.stroke();
+        }
+      }
+
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.arc(p.x, p.y, p.r + cursorBoost * 1.1, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.tint}, ${0.55 + cursorBoost * 0.42})`;
       ctx.fill();
+
       for (let j = i + 1; j < pts.length; j++) {
         const q = pts[j];
-        const dx = p.x - q.x, dy = p.y - q.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 135) {
+        const dist = Math.hypot(p.x - q.x, p.y - q.y);
+        if (dist < 130) {
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = `rgba(148, 163, 184, ${(1 - dist / 135) * 0.28})`;
-          ctx.lineWidth = 0.8;
+          ctx.strokeStyle = `rgba(148, 163, 184, ${(1 - dist / 130) * 0.3})`;
+          ctx.lineWidth = 0.75;
           ctx.stroke();
         }
       }
